@@ -2,11 +2,19 @@
 
 All notable changes to this extension are documented in this file, following [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.1.1]
 
 ### Added
 
 - `fakeIt.groupWhitespace` setting (on by default): indentation and other runs of spaces or tabs are revealed with a single key press.
+
+### Changed
+
+- `fakeIt.charsPerKey` now defaults to 1, so each key press reveals one character.
+
+### Fixed
+
+- Repository links in the README and package manifest.
 
 ## [0.1.0]
 

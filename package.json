@@ -2,7 +2,7 @@
   "name": "fake-it-till-u-type-it",
   "displayName": "Fake It Till You Type It",
   "description": "Load AI-generated code and type it out character by character as you press any key.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "limonaa",
   "author": "Limonaa",
   "license": "MIT",
@@ -92,7 +92,7 @@
       "properties": {
         "fakeIt.charsPerKey": {
           "type": "integer",
-          "default": 2,
+          "default": 1,
           "minimum": 1,
           "maximum": 50,
           "description": "Number of characters revealed per key press."
