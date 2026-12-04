@@ -1,0 +1,130 @@
+{
+  "name": "fake-it-till-u-type-it",
+  "displayName": "Fake It Till You Type It",
+  "description": "Load AI-generated code and type it out character by character as you press any key.",
+  "version": "0.1.0",
+  "publisher": "limonaa",
+  "author": "Limonaa",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Limonaa/fake-it-till-u-type-it.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Limonaa/fake-it-till-u-type-it/issues"
+  },
+  "homepage": "https://github.com/Limonaa/fake-it-till-u-type-it#readme",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "typing",
+    "claude",
+    "ai",
+    "demo",
+    "live coding"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "fakeIt.generate",
+        "title": "Generate Code with Claude",
+        "category": "Fake It"
+      },
+      {
+        "command": "fakeIt.loadClipboard",
+        "title": "Load Code from Clipboard",
+        "category": "Fake It"
+      },
+      {
+        "command": "fakeIt.toggle",
+        "title": "Pause / Resume Typing",
+        "category": "Fake It"
+      },
+      {
+        "command": "fakeIt.stop",
+        "title": "Stop Typing",
+        "category": "Fake It"
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "enter",
+        "command": "fakeIt.next",
+        "when": "editorTextFocus && fakeIt.active"
+      },
+      {
+        "key": "tab",
+        "command": "fakeIt.next",
+        "when": "editorTextFocus && fakeIt.active"
+      },
+      {
+        "key": "backspace",
+        "command": "fakeIt.next",
+        "when": "editorTextFocus && fakeIt.active"
+      },
+      {
+        "key": "escape",
+        "command": "fakeIt.stop",
+        "when": "editorTextFocus && fakeIt.active"
+      },
+      {
+        "key": "ctrl+alt+t",
+        "mac": "cmd+alt+t",
+        "linux": "ctrl+alt+shift+t",
+        "command": "fakeIt.toggle",
+        "when": "editorTextFocus"
+      },
+      {
+        "key": "ctrl+alt+g",
+        "mac": "cmd+alt+g",
+        "command": "fakeIt.generate",
+        "when": "editorTextFocus"
+      }
+    ],
+    "configuration": {
+      "title": "Fake It Till You Type It",
+      "properties": {
+        "fakeIt.charsPerKey": {
+          "type": "integer",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Number of characters revealed per key press."
+        },
+        "fakeIt.claudePath": {
+          "type": "string",
+          "default": "claude",
+          "markdownDescription": "Path to the Claude Code executable. Run `which claude` in a terminal to find it."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/vscode": "~1.100.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "24.x",
+    "typescript-eslint": "^8.61.1",
+    "eslint": "^10.5.0",
+    "typescript": "^6.0.3",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.0.0"
+  },
+  "overrides": {
+    "diff": "^8.0.4",
+    "serialize-javascript": "^7.0.6"
+  }
+}
