@@ -11,6 +11,10 @@ export function getCharsPerKey(): number {
   return Math.max(1, Math.floor(value));
 }
 
+export function getGroupWhitespace(): boolean {
+  return config().get<boolean>('groupWhitespace', true);
+}
+
 export function getClaudePath(): string {
   return config().get<string>('claudePath')?.trim() || 'claude';
 }

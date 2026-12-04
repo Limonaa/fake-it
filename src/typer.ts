@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { getCharsPerKey } from './config';
+import { nextChunkEnd } from './chunking';
+import { getCharsPerKey, getGroupWhitespace } from './config';
 
 const CONTEXT_KEY = 'fakeIt.active';
 
@@ -63,7 +64,8 @@ export class GhostTyper implements vscode.Disposable {
       return;
     }
 
-    const chunk = this.buffer.slice(this.position, this.position + getCharsPerKey());
+    const end = nextChunkEnd(this.buffer, this.position, getCharsPerKey(), getGroupWhitespace());
+    const chunk = this.buffer.slice(this.position, end);
     const applied = await editor.edit(
       builder => builder.insert(editor.selection.active, chunk),
       { undoStopBefore: false, undoStopAfter: false }

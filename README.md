@@ -9,6 +9,7 @@ Ask Claude for code, then "type" it yourself: every key you press reveals the ne
 - **Type with any key** — letters, digits, Enter, Tab and Backspace all reveal the next chunk.
 - **Progress in the status bar** — click it to pause or resume.
 - **Exact indentation** — code is inserted verbatim, without auto-indent or auto-closing brackets.
+- **Natural indentation** — after a line break the whole indentation appears with a single key press, like the editor's auto-indent.
 
 ## Requirements
 
@@ -25,7 +26,7 @@ claude -p "say hi"
 
 ### From a release (recommended)
 
-1. Download the latest `fake-it-till-u-type-it-x.y.z.vsix` from the [Releases](https://github.com/Limonaa/fake-it-till-u-type-it/releases/latest) page.
+1. Download the latest `fake-it-till-u-type-it-x.y.z.vsix` from the [Releases](https://github.com/Limonaa/fake-it/releases/latest) page.
 2. In VS Code open the Command Palette (`Cmd+Shift+P` on macOS, `Ctrl+Shift+P` on Windows and Linux) and run **Extensions: Install from VSIX…**.
 3. Select the downloaded file.
 
@@ -40,8 +41,8 @@ code --install-extension fake-it-till-u-type-it-0.1.0.vsix
 Requires [Node.js](https://nodejs.org/) 20 or newer.
 
 ```bash
-git clone https://github.com/Limonaa/fake-it-till-u-type-it.git
-cd fake-it-till-u-type-it
+git clone https://github.com/Limonaa/fake-it.git
+cd fake-it
 npm install
 npx @vscode/vsce package
 code --install-extension fake-it-till-u-type-it-0.1.0.vsix
@@ -70,6 +71,7 @@ On Linux, `Ctrl+Alt+T` is left alone because most desktops use it to open a term
 | Setting | Default | Description |
 | --- | --- | --- |
 | `fakeIt.charsPerKey` | `2` | Number of characters revealed per key press. |
+| `fakeIt.groupWhitespace` | `true` | Reveal a whole run of spaces or tabs with one key press, so indentation after a line break appears at once — like the editor's auto-indent after Enter. |
 | `fakeIt.claudePath` | `claude` | Path to the Claude Code executable. |
 
 ## Troubleshooting

@@ -8,12 +8,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Limonaa/fake-it-till-u-type-it.git"
+    "url": "https://github.com/Limonaa/fake-it.git"
   },
   "bugs": {
-    "url": "https://github.com/Limonaa/fake-it-till-u-type-it/issues"
+    "url": "https://github.com/Limonaa/fake-it/issues"
   },
-  "homepage": "https://github.com/Limonaa/fake-it-till-u-type-it#readme",
+  "homepage": "https://github.com/Limonaa/fake-it#readme",
   "engines": {
     "vscode": "^1.100.0"
   },
@@ -96,6 +96,11 @@
           "minimum": 1,
           "maximum": 50,
           "description": "Number of characters revealed per key press."
+        },
+        "fakeIt.groupWhitespace": {
+          "type": "boolean",
+          "default": true,
+          "description": "Reveal a whole run of spaces or tabs with a single key press, so indentation after a line break appears at once like the editor's auto-indent."
         },
         "fakeIt.claudePath": {
           "type": "string",
