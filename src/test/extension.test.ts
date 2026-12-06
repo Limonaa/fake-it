@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { nextChunkEnd } from '../chunking';
+import { nextChunkEnd, previousChunkStart } from '../chunking';
 import { extractCode } from '../extractCode';
 
 suite('nextChunkEnd', () => {
@@ -30,6 +30,38 @@ suite('nextChunkEnd', () => {
 
   test('never goes past the end of the text', () => {
     assert.strictEqual(nextChunkEnd('ab  ', 1, 10, true), 4);
+  });
+});
+
+suite('previousChunkStart', () => {
+  const code = 'def f():\n        return 1\n';
+  const afterIndent = code.indexOf('r');
+
+  test('removes a single character', () => {
+    assert.strictEqual(previousChunkStart(code, 3, true), 2);
+  });
+
+  test('removes a whole run of indentation at once', () => {
+    assert.strictEqual(code.slice(previousChunkStart(code, afterIndent, true), afterIndent), '        ');
+  });
+
+  test('removes one space at a time when grouping is off', () => {
+    assert.strictEqual(previousChunkStart(code, afterIndent, false), afterIndent - 1);
+  });
+
+  test('removes a line break on its own', () => {
+    const newline = code.indexOf('\n');
+    assert.strictEqual(previousChunkStart(code, newline + 1, true), newline);
+  });
+
+  test('stays at the start of the text', () => {
+    assert.strictEqual(previousChunkStart(code, 0, true), 0);
+  });
+
+  test('is the inverse of nextChunkEnd for indentation', () => {
+    const newline = code.indexOf('\n');
+    const end = nextChunkEnd(code, newline + 1, 1, true);
+    assert.strictEqual(previousChunkStart(code, end, true), newline + 1);
   });
 });
 

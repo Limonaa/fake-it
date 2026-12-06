@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
-import { nextChunkEnd } from './chunking';
-import { getCharsPerKey, getGroupWhitespace } from './config';
+import { nextChunkEnd, previousChunkStart } from './chunking';
+import { getCharsPerKey, getGroupWhitespace, getShowProgress } from './config';
+import { notify } from './notify';
 
 const CONTEXT_KEY = 'fakeIt.active';
 
@@ -46,11 +47,21 @@ export class GhostTyper implements vscode.Disposable {
     this.setActive(false);
   }
 
-  /* Queues the next chunk so that fast key presses never interleave edits. */
+  /* Reveals the next chunk of code. */
   typeNext(): Promise<void> {
+    return this.enqueue(() => this.insertNextChunk());
+  }
+
+  /* Removes the last revealed chunk and moves the buffer back, like a real Backspace. */
+  deletePrevious(): Promise<void> {
+    return this.enqueue(() => this.removePreviousChunk());
+  }
+
+  /* Runs edits one after another so that fast key presses never interleave. */
+  private enqueue(edit: () => Promise<void>): Promise<void> {
     this.queue = this.queue
-      .then(() => this.insertNextChunk())
-      .catch(error => console.error('[fake-it] Failed to insert text:', error));
+      .then(edit)
+      .catch(error => console.error('[fake-it] Failed to edit text:', error));
     return this.queue;
   }
 
@@ -81,8 +92,59 @@ export class GhostTyper implements vscode.Disposable {
       this.updateStatusBar();
     } else {
       this.setActive(false);
-      vscode.window.showInformationMessage('Fake It: all code has been typed.');
+      notify('Everything done');
     }
+  }
+
+  private async removePreviousChunk(): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor || !this.active) {
+      return;
+    }
+
+    const start = previousChunkStart(this.buffer, this.position, getGroupWhitespace());
+    const expected = this.buffer.slice(start, this.position);
+    const range = this.rangeBeforeCursor(editor, expected);
+
+    // If the text before the cursor is not the code we revealed (the cursor was
+    // moved, text is selected, nothing was revealed yet), behave like a normal Backspace.
+    if (!range) {
+      await vscode.commands.executeCommand('deleteLeft');
+      return;
+    }
+
+    const applied = await editor.edit(
+      builder => builder.delete(range),
+      { undoStopBefore: false, undoStopAfter: false }
+    );
+    if (applied) {
+      this.position = start;
+      this.updateStatusBar();
+    }
+  }
+
+  /**
+   * Returns the range right before the cursor that holds `expected`, or
+   * undefined if the document does not contain it there. The buffer always uses
+   * `\n`, while the document may use `\r\n`, so line breaks are compared loosely.
+   */
+  private rangeBeforeCursor(editor: vscode.TextEditor, expected: string): vscode.Range | undefined {
+    const { document, selection } = editor;
+    if (!expected || !selection.isEmpty) {
+      return undefined;
+    }
+
+    const lineBreaks = expected.split('\n').length - 1;
+    const extraPerLineBreak = document.eol === vscode.EndOfLine.CRLF ? 1 : 0;
+    const length = expected.length + lineBreaks * extraPerLineBreak;
+    const endOffset = document.offsetAt(selection.active);
+    if (endOffset < length) {
+      return undefined;
+    }
+
+    const range = new vscode.Range(document.positionAt(endOffset - length), selection.active);
+    const actual = document.getText(range).replace(/\r\n/g, '\n');
+    return actual === expected ? range : undefined;
   }
 
   private setActive(active: boolean): void {
@@ -91,8 +153,13 @@ export class GhostTyper implements vscode.Disposable {
     this.updateStatusBar();
   }
 
+  /* Re-applies the status bar visibility, e.g. after the progress setting changed. */
+  refreshStatusBar(): void {
+    this.updateStatusBar();
+  }
+
   private updateStatusBar(): void {
-    if (!this.hasRemaining) {
+    if (!this.hasRemaining || !getShowProgress()) {
       this.statusBar.hide();
       return;
     }

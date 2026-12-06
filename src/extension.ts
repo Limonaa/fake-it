@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import { generateCode } from './claude';
-import { getClaudePath } from './config';
+import { getBackspaceDeletes, getClaudePath, getDiscreetMode } from './config';
 import { extractCode } from './extractCode';
+import { notify } from './notify';
 import { GhostTyper } from './typer';
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -10,7 +11,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const load = (text: string): void => {
     const code = extractCode(text);
     typer.load(code);
-    vscode.window.showInformationMessage(`Fake It: ${code.length} characters loaded. Start typing.`);
+    notify('Start typing');
   };
 
   context.subscriptions.push(
@@ -21,12 +22,21 @@ export function activate(context: vscode.ExtensionContext): void {
       typer.isTyping ? typer.typeNext() : vscode.commands.executeCommand('default:type', args)
     ),
 
-    // Enter, Tab and Backspace bypass `type`; they are bound to this command instead.
+    // Enter and Tab bypass `type`; they are bound to this command instead.
     vscode.commands.registerCommand('fakeIt.next', () => typer.typeNext()),
+    vscode.commands.registerCommand('fakeIt.backspace', () =>
+      getBackspaceDeletes() ? typer.deletePrevious() : typer.typeNext()
+    ),
     vscode.commands.registerCommand('fakeIt.toggle', () => typer.toggle()),
     vscode.commands.registerCommand('fakeIt.stop', () => typer.stop()),
     vscode.commands.registerCommand('fakeIt.loadClipboard', () => loadFromClipboard(load)),
-    vscode.commands.registerCommand('fakeIt.generate', () => generateFromPrompt(load))
+    vscode.commands.registerCommand('fakeIt.generate', () => generateFromPrompt(load)),
+
+    vscode.workspace.onDidChangeConfiguration(event => {
+      if (event.affectsConfiguration('fakeIt.showProgress')) {
+        typer.refreshStatusBar();
+      }
+    })
   );
 }
 
@@ -54,11 +64,13 @@ async function generateFromPrompt(load: (text: string) => void): Promise<void> {
   }
 
   try {
+    // In discreet mode only a small spinner in the status bar shows that Claude is working.
+    const discreet = getDiscreetMode();
     const code = await vscode.window.withProgress(
       {
-        location: vscode.ProgressLocation.Notification,
-        title: 'Fake It: Claude is writing code…',
-        cancellable: true,
+        location: discreet ? vscode.ProgressLocation.Window : vscode.ProgressLocation.Notification,
+        title: discreet ? undefined : 'Fake It: Claude is writing code…',
+        cancellable: !discreet,
       },
       (_progress, token) =>
         generateCode({

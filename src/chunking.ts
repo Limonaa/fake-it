@@ -18,3 +18,22 @@ export function nextChunkEnd(text: string, position: number, size: number, group
   }
   return end;
 }
+
+/**
+ * Returns where the chunk removed by Backspace starts when `position`
+ * characters of `text` have been revealed. Like a real Backspace it removes a
+ * single character, except that with `groupWhitespace` a run of spaces or
+ * tabs (e.g. indentation) is removed at once, mirroring `nextChunkEnd`.
+ */
+export function previousChunkStart(text: string, position: number, groupWhitespace: boolean): number {
+  if (position <= 0) {
+    return 0;
+  }
+  let start = position - 1;
+  if (groupWhitespace && isBlank(text[start])) {
+    while (start > 0 && isBlank(text[start - 1])) {
+      start--;
+    }
+  }
+  return start;
+}

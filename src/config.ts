@@ -15,6 +15,18 @@ export function getGroupWhitespace(): boolean {
   return config().get<boolean>('groupWhitespace', true);
 }
 
+export function getBackspaceDeletes(): boolean {
+  return config().get<boolean>('backspaceDeletes', true);
+}
+
+export function getShowProgress(): boolean {
+  return config().get<boolean>('showProgress', true);
+}
+
+export function getDiscreetMode(): boolean {
+  return config().get<boolean>('discreetMode', true);
+}
+
 export function getClaudePath(): string {
   return config().get<string>('claudePath')?.trim() || 'claude';
 }

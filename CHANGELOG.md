@@ -2,7 +2,20 @@
 
 All notable changes to this extension are documented in this file, following [Keep a Changelog](https://keepachangelog.com/).
 
-## [0.1.1]
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- Backspace now really deletes: it removes the last revealed character (or a whole run of indentation) and moves back in the code. Controlled by the new `fakeIt.backspaceDeletes` setting (on by default).
+- Discreet mode, on by default (`fakeIt.discreetMode`): messages appear briefly in the status bar instead of as pop-ups, and only a small spinner is shown while Claude is generating.
+- `fakeIt.showProgress` setting to hide the percentage counter in the status bar.
+
+### Changed
+
+- Shorter messages: "Start typing" when code is loaded and "Everything done" when it has all been typed.
+- Backspace has its own command (`fakeIt.backspace`) instead of revealing the next chunk.
+
+## [0.1.1] - 2026-12-04
 
 ### Added
 
@@ -16,7 +29,7 @@ All notable changes to this extension are documented in this file, following [Ke
 
 - Repository links in the README and package manifest.
 
-## [0.1.0]
+## [0.1.0] - 2026-12-04
 
 ### Added
 

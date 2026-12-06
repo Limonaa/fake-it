@@ -2,7 +2,7 @@
   "name": "fake-it-till-u-type-it",
   "displayName": "Fake It Till You Type It",
   "description": "Load AI-generated code and type it out character by character as you press any key.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "limonaa",
   "author": "Limonaa",
   "license": "MIT",
@@ -65,7 +65,7 @@
       },
       {
         "key": "backspace",
-        "command": "fakeIt.next",
+        "command": "fakeIt.backspace",
         "when": "editorTextFocus && fakeIt.active"
       },
       {
@@ -101,6 +101,21 @@
           "type": "boolean",
           "default": true,
           "description": "Reveal a whole run of spaces or tabs with a single key press, so indentation after a line break appears at once like the editor's auto-indent."
+        },
+        "fakeIt.backspaceDeletes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Make Backspace delete the last revealed character (or run of indentation) and move back in the code, like a real Backspace. When off, Backspace reveals the next chunk like any other key."
+        },
+        "fakeIt.discreetMode": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show messages such as \"Start typing\" briefly in the status bar instead of as pop-up notifications, and show only a small spinner while Claude is generating. Errors are always shown as notifications."
+        },
+        "fakeIt.showProgress": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the typing progress (percentage) in the status bar. Click it to pause or resume."
         },
         "fakeIt.claudePath": {
           "type": "string",

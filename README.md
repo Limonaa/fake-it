@@ -1,15 +1,17 @@
 # Fake It Till You Type It
 
-Ask Claude for code, then "type" it yourself: every key you press reveals the next few characters of the generated code in the editor. Nothing is shown up front — the code appears only as you type.
+Ask Claude for code, then "type" it yourself: every key you press reveals the next character of the generated code in the editor. Nothing is shown up front — the code appears only as you type.
 
 ## Features
 
 - **Generate with Claude** — describe what you need; the answer is kept in memory, not written to a file or shown anywhere.
 - **Load from clipboard** — use code from any other source.
-- **Type with any key** — letters, digits, Enter, Tab and Backspace all reveal the next chunk.
-- **Progress in the status bar** — click it to pause or resume.
-- **Exact indentation** — code is inserted verbatim, without auto-indent or auto-closing brackets.
+- **Type with any key** — letters, digits, Enter and Tab all reveal the next character (configurable).
+- **Real Backspace** — deletes the last revealed character and steps back in the code, so you can "fix a typo" and type it again.
 - **Natural indentation** — after a line break the whole indentation appears with a single key press, like the editor's auto-indent.
+- **Exact formatting** — code is inserted verbatim, without extra auto-indent or auto-closing brackets.
+- **Discreet by default** — no pop-ups: short messages ("Start typing", "Everything done") appear briefly in the status bar, and only a small spinner is shown while Claude is generating.
+- **Progress counter** — a percentage in the status bar; click it to pause or resume, or hide it with `fakeIt.showProgress`.
 
 ## Requirements
 
@@ -33,8 +35,10 @@ claude -p "say hi"
 Or from a terminal (on macOS, first run **Shell Command: Install 'code' command in PATH** from the Command Palette):
 
 ```bash
-code --install-extension fake-it-till-u-type-it-0.1.1.vsix
+code --install-extension fake-it-till-u-type-it-0.2.0.vsix
 ```
+
+To update, install the newer `.vsix` the same way — it replaces the old version.
 
 ### From source
 
@@ -45,7 +49,7 @@ git clone https://github.com/Limonaa/fake-it.git
 cd fake-it
 npm install
 npx @vscode/vsce package
-code --install-extension fake-it-till-u-type-it-0.1.1.vsix
+code --install-extension fake-it-till-u-type-it-0.2.0.vsix
 ```
 
 To work on the extension itself, open the folder in VS Code and press `F5` (`Fn+F5` on most Mac keyboards) to start a development window with the extension loaded.
@@ -54,7 +58,8 @@ To work on the extension itself, open the folder in VS Code and press `F5` (`Fn+
 
 1. Open a folder and the file the code should go into.
 2. Press the **Generate** shortcut below (or run **Fake It: Generate Code with Claude**) and enter a prompt, e.g. *Solve task 1 from tasks.txt*.
-3. Wait for the "characters loaded" notification, then start typing.
+3. Wait for the "Start typing" message in the status bar (the bar at the very bottom of the window), then start typing.
+4. When everything has been typed, "Everything done" appears and the keyboard works normally again.
 
 Alternatively copy code and run **Fake It: Load Code from Clipboard**.
 
@@ -62,7 +67,8 @@ Alternatively copy code and run **Fake It: Load Code from Clipboard**.
 | --- | --- | --- | --- |
 | Generate code with Claude | `Cmd+Alt+G` | `Ctrl+Alt+G` | `Ctrl+Alt+G` |
 | Pause / resume typing | `Cmd+Alt+T` | `Ctrl+Alt+T` | `Ctrl+Alt+Shift+T` |
-| Stop typing | `Esc` | `Esc` | `Esc` |
+| Delete the last character and step back | `Backspace` | `Backspace` | `Backspace` |
+| Stop typing (resume with the pause shortcut) | `Esc` | `Esc` | `Esc` |
 
 On Linux, `Ctrl+Alt+T` is left alone because most desktops use it to open a terminal. All shortcuts can be changed in **Preferences: Open Keyboard Shortcuts** (search for "Fake It").
 
@@ -72,6 +78,9 @@ On Linux, `Ctrl+Alt+T` is left alone because most desktops use it to open a term
 | --- | --- | --- |
 | `fakeIt.charsPerKey` | `1` | Number of characters revealed per key press. |
 | `fakeIt.groupWhitespace` | `true` | Reveal a whole run of spaces or tabs with one key press, so indentation after a line break appears at once — like the editor's auto-indent after Enter. |
+| `fakeIt.backspaceDeletes` | `true` | Backspace deletes the last revealed character (or a whole run of indentation) and moves back in the code. When off, Backspace reveals the next chunk like any other key. |
+| `fakeIt.discreetMode` | `true` | Show messages briefly in the status bar instead of as pop-up notifications, and only a small spinner while Claude is generating. Errors are always shown as notifications. |
+| `fakeIt.showProgress` | `true` | Show the typing progress (percentage) in the status bar. |
 | `fakeIt.claudePath` | `claude` | Path to the Claude Code executable. |
 
 ## Troubleshooting
@@ -88,7 +97,9 @@ On macOS and Linux this usually happens when Claude Code was installed through a
 
 **"Not logged in" or a usage limit error** — run `claude` in a terminal to sign in or check your plan's limits. The extension shares the same limits as Claude Code and claude.ai.
 
-**Keys type normally** — load some code first (generate it or load it from the clipboard). Typing stops automatically when all of the code has been inserted.
+**Keys type normally** — load some code first (generate it or load it from the clipboard) and wait for "Start typing". Typing also stops automatically when all of the code has been inserted, and after `Esc`.
+
+**Nothing appears in the status bar** — the status bar may be hidden: run **View → Appearance → Status Bar**. The progress counter is only shown while there is code left to type, and only if `fakeIt.showProgress` is on.
 
 ## Privacy
 
@@ -96,11 +107,13 @@ Prompts are sent to Claude through your local Claude Code installation. Claude g
 
 ## How It Works
 
-Every printable key press in VS Code runs the built-in `type` command. While the extension is active it handles that command itself and inserts the next chunk of the stored code instead of the pressed key. Enter, Tab and Backspace are bound to the same action through context-aware key bindings.
+Every printable key press in VS Code runs the built-in `type` command. While the extension is active it handles that command itself and inserts the next chunk of the stored code instead of the pressed key. Enter and Tab are bound to the same action through context-aware key bindings. Backspace removes the last revealed chunk and moves back in the stored code; if the text before the cursor is not the revealed code (for example after moving the cursor), it falls back to a normal Backspace.
 
 ## Known Issues
 
 - Only one extension can override the `type` command at a time, so this extension conflicts with Vim emulation extensions such as VSCodeVim.
+- In discreet mode a running generation cannot be cancelled, because VS Code shows no cancel button for status bar progress. Turn off `fakeIt.discreetMode` to get a cancellable notification.
+- Undo (`Cmd+Z` / `Ctrl+Z`) does not move back in the stored code — use Backspace to step back.
 
 ## License
 
