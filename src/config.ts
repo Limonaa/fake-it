@@ -15,6 +15,10 @@ export function getGroupWhitespace(): boolean {
   return config().get<boolean>('groupWhitespace', true);
 }
 
+export function getRemoveComments(): boolean {
+  return config().get<boolean>('removeComments', true);
+}
+
 export function getAutoClosePairs(): boolean {
   return config().get<boolean>('autoClosePairs', true);
 }

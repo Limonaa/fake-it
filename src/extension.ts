@@ -1,9 +1,10 @@
 import * as vscode from 'vscode';
 import { generateCode } from './claude';
-import { getBackspaceDeletes, getClaudePath, getDiscreetMode } from './config';
+import { getBackspaceDeletes, getClaudePath, getDiscreetMode, getRemoveComments } from './config';
 import { extractCode } from './extractCode';
 import { notify } from './notify';
 import { PromptEditor } from './prompt';
+import { stripComments } from './stripComments';
 import { GhostTyper } from './typer';
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -88,7 +89,7 @@ async function generateFromPrompt(promptEditor: PromptEditor, load: (text: strin
           token,
         })
     );
-    load(code);
+    load(cleanUp(code));
   } catch (error) {
     if (error instanceof vscode.CancellationError) {
       return;
@@ -96,6 +97,13 @@ async function generateFromPrompt(promptEditor: PromptEditor, load: (text: strin
     const message = error instanceof Error ? error.message : String(error);
     vscode.window.showErrorMessage(`Fake It: ${message}`);
   }
+}
+
+/* Removes comments Claude may have added despite being asked not to. */
+function cleanUp(answer: string): string {
+  const code = extractCode(answer);
+  const languageId = vscode.window.activeTextEditor?.document.languageId;
+  return getRemoveComments() && languageId ? stripComments(code, languageId) : code;
 }
 
 /* Tells Claude which file and language the code is meant for. */

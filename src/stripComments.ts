@@ -1,0 +1,205 @@
+interface Syntax {
+  line: string[];
+  block: Array<[open: string, close: string]>;
+  quotes: string[];
+  /* Block comments can contain other block comments, e.g. (* (* *) *) in OCaml. */
+  nestedBlocks?: boolean;
+  /* A line comment only starts at the beginning of a word, e.g. `#` in shell (`$#` is not a comment). */
+  lineAtWordStart?: boolean;
+  /* Python: triple-quoted strings, and docstrings count as comments. */
+  python?: boolean;
+}
+
+const C_LIKE: Syntax = { line: ['//'], block: [['/*', '*/']], quotes: ['"', "'", '`'] };
+const HASH: Syntax = { line: ['#'], block: [], quotes: ['"', "'"] };
+
+const SYNTAX: Record<string, Syntax> = {
+  python: { ...HASH, python: true },
+  javascript: C_LIKE,
+  javascriptreact: C_LIKE,
+  typescript: C_LIKE,
+  typescriptreact: C_LIKE,
+  java: C_LIKE,
+  c: C_LIKE,
+  cpp: C_LIKE,
+  csharp: C_LIKE,
+  go: C_LIKE,
+  kotlin: C_LIKE,
+  swift: C_LIKE,
+  dart: C_LIKE,
+  scala: C_LIKE,
+  php: C_LIKE,
+  'objective-c': C_LIKE,
+  // A single quote also starts lifetimes ('a) or type variables, so only double quotes are strings.
+  rust: { line: ['//'], block: [['/*', '*/']], quotes: ['"'] },
+  ocaml: { line: [], block: [['(*', '*)']], quotes: ['"'], nestedBlocks: true },
+  fsharp: { line: ['//'], block: [['(*', '*)']], quotes: ['"'], nestedBlocks: true },
+  haskell: { line: ['--'], block: [['{-', '-}']], quotes: ['"'], nestedBlocks: true },
+  elm: { line: ['--'], block: [['{-', '-}']], quotes: ['"'], nestedBlocks: true },
+  lua: { line: ['--'], block: [['--[[', ']]']], quotes: ['"', "'"] },
+  sql: { line: ['--'], block: [['/*', '*/']], quotes: ["'", '"'] },
+  shellscript: { ...HASH, lineAtWordStart: true },
+  ruby: HASH,
+  perl: HASH,
+  r: HASH,
+  julia: HASH,
+  elixir: HASH,
+  powershell: { line: ['#'], block: [['<#', '#>']], quotes: ['"', "'"] },
+};
+
+/**
+ * Removes comments from `code` written in the VS Code language `languageId`.
+ * Lines that held only a comment are dropped; code before a trailing comment
+ * is kept. Strings are respected, so `"#1"` or `"// not a comment"` stay.
+ * Unknown languages are returned unchanged.
+ */
+export function stripComments(code: string, languageId: string): string {
+  const syntax = SYNTAX[languageId];
+  if (!syntax) {
+    return code;
+  }
+  const comment = new Array<boolean>(code.length).fill(false);
+  const docstringCandidates: Array<[start: number, end: number]> = [];
+
+  for (let i = 0; i < code.length; ) {
+    if (i === 0 && code.startsWith('#!')) {
+      i = lineEnd(code, i); // shebang
+      continue;
+    }
+
+    const block = syntax.block.find(([open]) => code.startsWith(open, i));
+    if (block) {
+      const end = blockEnd(code, i, block, syntax.nestedBlocks ?? false);
+      comment.fill(true, i, end);
+      i = end;
+      continue;
+    }
+
+    const line = syntax.line.find(token => code.startsWith(token, i));
+    if (line && (!syntax.lineAtWordStart || i === 0 || /\s/.test(code[i - 1]))) {
+      const end = lineEnd(code, i);
+      comment.fill(true, i, end);
+      i = end;
+      continue;
+    }
+
+    const triple = syntax.python ? ['"""', "'''"].find(token => code.startsWith(token, i)) : undefined;
+    if (triple) {
+      const close = code.indexOf(triple, i + 3);
+      const end = close === -1 ? code.length : close + 3;
+      docstringCandidates.push([i, end]);
+      i = end;
+      continue;
+    }
+
+    if (syntax.quotes.includes(code[i])) {
+      i = stringEnd(code, i);
+      continue;
+    }
+    i++;
+  }
+
+  for (const [start, end] of docstringCandidates) {
+    if (isDocstring(code, start, end)) {
+      comment.fill(true, start, end);
+    }
+  }
+  return removeMarked(code, comment);
+}
+
+function lineEnd(code: string, from: number): number {
+  const end = code.indexOf('\n', from);
+  return end === -1 ? code.length : end;
+}
+
+function blockEnd(code: string, start: number, [open, close]: [string, string], nested: boolean): number {
+  let depth = 0;
+  for (let i = start; i < code.length; ) {
+    if (nested && code.startsWith(open, i)) {
+      depth++;
+      i += open.length;
+    } else if (code.startsWith(close, i)) {
+      i += close.length;
+      if (!nested || --depth === 0) {
+        return i;
+      }
+    } else {
+      i++;
+    }
+  }
+  return code.length;
+}
+
+function stringEnd(code: string, start: number): number {
+  const quote = code[start];
+  for (let i = start + 1; i < code.length; i++) {
+    if (code[i] === '\\') {
+      i++;
+    } else if (code[i] === quote) {
+      return i + 1;
+    } else if (code[i] === '\n' && quote !== '`') {
+      return i;
+    }
+  }
+  return code.length;
+}
+
+/**
+ * A Python docstring is a triple-quoted string that is a statement of its own,
+ * placed at the start of the module or right after a line ending with `:`
+ * (def, class). It is only removed if more code follows in the same block, so
+ * a body never ends up empty.
+ */
+function isDocstring(code: string, start: number, end: number): boolean {
+  const lineStart = code.lastIndexOf('\n', start - 1) + 1;
+  const indent = code.slice(lineStart, start);
+  if (indent.trim() !== '' || code.slice(end, lineEnd(code, end)).trim() !== '') {
+    return false;
+  }
+
+  const before = code.slice(0, lineStart).replace(/#[^\n]*/g, '').trimEnd();
+  if (before !== '' && !before.endsWith(':')) {
+    return false;
+  }
+
+  const nextLine = code.slice(lineEnd(code, end) + 1).split('\n').find(line => line.trim() !== '');
+  return nextLine !== undefined && nextLine.length - nextLine.trimStart().length >= indent.length;
+}
+
+/**
+ * Builds the code without the marked characters. Lines left empty by a removed
+ * comment are dropped, and so is an empty line that would end up right after
+ * another one because of that, so the original spacing is otherwise kept.
+ */
+function removeMarked(code: string, comment: boolean[]): string {
+  const lines: string[] = [];
+  let droppedSinceLastLine = false;
+  let lineStart = 0;
+
+  for (const line of code.split('\n')) {
+    const lineEndIndex = lineStart + line.length;
+    let kept = '';
+    let hadComment = false;
+    for (let i = lineStart; i < lineEndIndex; i++) {
+      if (comment[i]) {
+        hadComment = true;
+      } else {
+        kept += code[i];
+      }
+    }
+    lineStart = lineEndIndex + 1;
+
+    const result = hadComment ? kept.trimEnd() : line;
+    if (hadComment && result.trim() === '') {
+      droppedSinceLastLine = true;
+      continue;
+    }
+    const previousIsBlank = lines.length === 0 || lines[lines.length - 1].trim() === '';
+    if (result.trim() === '' && previousIsBlank && droppedSinceLastLine) {
+      continue;
+    }
+    lines.push(result);
+    droppedSinceLastLine = false;
+  }
+  return lines.join('\n');
+}

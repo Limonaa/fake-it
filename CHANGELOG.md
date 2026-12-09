@@ -8,10 +8,13 @@ All notable changes to this extension are documented in this file, following [Ke
 
 - Prompt tab: **Generate Code with Claude** opens a temporary editor tab for prompts of any length, including multi-line task descriptions. `Cmd+Enter` / `Ctrl+Enter` sends it, `Esc` cancels.
 - Shortcut for **Load Code from Clipboard**: `Cmd+Alt+V` / `Ctrl+Alt+V`.
+- `fakeIt.removeComments` setting (on by default): comments and Python docstrings are removed from generated code.
 - Natural auto-closing (`fakeIt.autoClosePairs`, on by default): an opening bracket or quote shows its closing one right away with the cursor in between, and the closing one is later typed over. Backspace over the opening one removes both.
 
 ### Changed
 
+- Stricter instructions for Claude: code only, with no comments, explanations, example usage or tests.
+- Claude Code now runs in safe mode without saving the session, so a personal `CLAUDE.md` or output style can no longer add comments or prose, and generated code does not show up in the Claude Code session history. Older Claude Code versions fall back to the previous behavior.
 - Letters are no longer revealed together with the whitespace that follows them (`t` and the space in `t -> ()` now take two key presses). Runs of spaces still take a single key press.
 
 ### Fixed

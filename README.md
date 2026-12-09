@@ -5,6 +5,7 @@ Ask Claude for code, then "type" it yourself: every key you press reveals the ne
 ## Features
 
 - **Generate with Claude** — write a prompt of any length (multi-line task descriptions too); the answer is kept in memory, not written to a file or shown anywhere.
+- **Clean code only** — Claude is told to return bare code with no comments, explanations or extra examples, and any comments that slip through are removed automatically.
 - **Load from clipboard** — use code from any other source, with its own shortcut.
 - **Type with any key** — letters, digits, Enter and Tab all reveal the next character (configurable).
 - **Real Backspace** — deletes the last revealed character and steps back in the code, so you can "fix a typo" and type it again.
@@ -81,6 +82,7 @@ On Linux, `Ctrl+Alt+T` is left alone because most desktops use it to open a term
 | --- | --- | --- |
 | `fakeIt.charsPerKey` | `1` | Number of characters revealed per key press. |
 | `fakeIt.groupWhitespace` | `true` | Give whitespace its own key press: a run of spaces or tabs appears at once, and a line break comes with the indentation of the next line. Letters are always revealed separately. |
+| `fakeIt.removeComments` | `true` | Remove comments (and Python docstrings) from generated code. Supports Python, JavaScript/TypeScript, Java, C/C++, C#, Go, Rust, Kotlin, Swift, PHP, OCaml, F#, Haskell, Lua, SQL, shell, Ruby and more; other languages are left unchanged. |
 | `fakeIt.autoClosePairs` | `true` | Imitate auto-closing: an opening bracket or quote shows its closing one right away, which is later typed over. |
 | `fakeIt.backspaceDeletes` | `true` | Backspace deletes the last revealed character (or a whole run of indentation) and moves back in the code. When off, Backspace reveals the next chunk like any other key. |
 | `fakeIt.discreetMode` | `true` | Show messages briefly in the status bar instead of as pop-up notifications, and only a small spinner while Claude is generating. Errors are always shown as notifications. |
@@ -107,7 +109,7 @@ On macOS and Linux this usually happens when Claude Code was installed through a
 
 ## Privacy
 
-Prompts are sent to Claude through your local Claude Code installation. Claude gets read-only access (`Read`, `Glob`, `Grep`) to the open workspace folder so it can read task descriptions; it cannot create, modify or delete files or run commands.
+Prompts are sent to Claude through your local Claude Code installation. It runs in safe mode, so your own Claude Code customizations (`CLAUDE.md`, output styles, hooks, plugins) do not change the answer, and these runs are not saved in your Claude Code session history. Claude gets read-only access (`Read`, `Glob`, `Grep`) to the open workspace folder so it can read task descriptions; it cannot create, modify or delete files or run commands.
 
 ## How It Works
 
