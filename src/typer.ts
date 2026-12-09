@@ -1,9 +1,11 @@
 import * as vscode from 'vscode';
 import { nextChunkEnd, previousChunkStart } from './chunking';
-import { getCharsPerKey, getGroupWhitespace, getShowProgress } from './config';
+import { getAutoClosePairs, getCharsPerKey, getGroupWhitespace, getShowProgress } from './config';
 import { notify } from './notify';
+import { findPairs } from './pairs';
 
 const CONTEXT_KEY = 'fakeIt.active';
+const NO_UNDO_STOPS = { undoStopBefore: false, undoStopAfter: false };
 
 /**
  * Holds a piece of code and reveals it in the active editor a few characters
@@ -12,6 +14,10 @@ const CONTEXT_KEY = 'fakeIt.active';
 export class GhostTyper implements vscode.Disposable {
   private buffer = '';
   private position = 0;
+  /* Opening bracket/quote index -> index of its closing character. */
+  private pairs = new Map<number, number>();
+  /* Closing characters already shown ahead of the cursor, waiting to be "typed over". */
+  private readonly pendingClosers = new Set<number>();
   private active = false;
   private queue: Promise<void> = Promise.resolve();
   private readonly statusBar: vscode.StatusBarItem;
@@ -34,6 +40,8 @@ export class GhostTyper implements vscode.Disposable {
   load(code: string): void {
     this.buffer = code;
     this.position = 0;
+    this.pairs = getAutoClosePairs() ? findPairs(code) : new Map();
+    this.pendingClosers.clear();
     this.setActive(true);
   }
 
@@ -76,16 +84,13 @@ export class GhostTyper implements vscode.Disposable {
     }
 
     const end = nextChunkEnd(this.buffer, this.position, getCharsPerKey(), getGroupWhitespace());
-    const chunk = this.buffer.slice(this.position, end);
-    const applied = await editor.edit(
-      builder => builder.insert(editor.selection.active, chunk),
-      { undoStopBefore: false, undoStopAfter: false }
-    );
-    if (!applied) {
-      return;
+    while (this.position < end) {
+      const revealed = await this.revealAt(editor, this.position, end);
+      if (revealed === 0) {
+        return;
+      }
+      this.position += revealed;
     }
-
-    this.position += chunk.length;
     editor.revealRange(editor.selection);
 
     if (this.hasRemaining) {
@@ -94,6 +99,41 @@ export class GhostTyper implements vscode.Disposable {
       this.setActive(false);
       notify('Everything done');
     }
+  }
+
+  /**
+   * Reveals the code starting at `index` (but not past `end`) and returns how
+   * many characters were revealed, or 0 if the edit failed. Brackets and
+   * quotes behave like the editor's auto-closing: the opening character brings
+   * its closing one along, and the closing one is later typed over.
+   */
+  private async revealAt(editor: vscode.TextEditor, index: number, end: number): Promise<number> {
+    const char = this.buffer[index];
+
+    if (this.pendingClosers.delete(index)) {
+      if (charAfterCursor(editor) === char) {
+        moveCursor(editor, 1);
+        return 1;
+      }
+      return (await insertAtCursor(editor, char)) ? 1 : 0;
+    }
+
+    const closer = this.pairs.get(index);
+    if (closer !== undefined) {
+      if (!(await insertAtCursor(editor, char + this.buffer[closer]))) {
+        return 0;
+      }
+      moveCursor(editor, -1);
+      this.pendingClosers.add(closer);
+      return 1;
+    }
+
+    // Plain text: everything up to the next bracket, quote or pending closer.
+    let stop = index + 1;
+    while (stop < end && !this.pairs.has(stop) && !this.pendingClosers.has(stop)) {
+      stop++;
+    }
+    return (await insertAtCursor(editor, this.buffer.slice(index, stop))) ? stop - index : 0;
   }
 
   private async removePreviousChunk(): Promise<void> {
@@ -113,14 +153,20 @@ export class GhostTyper implements vscode.Disposable {
       return;
     }
 
-    const applied = await editor.edit(
-      builder => builder.delete(range),
-      { undoStopBefore: false, undoStopAfter: false }
-    );
-    if (applied) {
-      this.position = start;
-      this.updateStatusBar();
+    if (!(await editor.edit(builder => builder.delete(range), NO_UNDO_STOPS))) {
+      return;
     }
+
+    // Deleting an opening bracket or quote also deletes its auto-inserted closing one.
+    for (let index = start; index < this.position; index++) {
+      const closer = this.pairs.get(index);
+      if (closer !== undefined && this.pendingClosers.delete(closer) && charAfterCursor(editor) === this.buffer[closer]) {
+        await editor.edit(builder => builder.delete(rangeAfterCursor(editor, 1)), NO_UNDO_STOPS);
+      }
+    }
+
+    this.position = start;
+    this.updateStatusBar();
   }
 
   /**
@@ -169,4 +215,24 @@ export class GhostTyper implements vscode.Disposable {
       : `$(debug-pause) Fake It: ${percent}% (paused)`;
     this.statusBar.show();
   }
+}
+
+function insertAtCursor(editor: vscode.TextEditor, text: string): Thenable<boolean> {
+  return editor.edit(builder => builder.insert(editor.selection.active, text), NO_UNDO_STOPS);
+}
+
+function rangeAfterCursor(editor: vscode.TextEditor, length: number): vscode.Range {
+  const { document, selection } = editor;
+  const end = document.positionAt(document.offsetAt(selection.active) + length);
+  return new vscode.Range(selection.active, end);
+}
+
+function charAfterCursor(editor: vscode.TextEditor): string {
+  return editor.document.getText(rangeAfterCursor(editor, 1));
+}
+
+function moveCursor(editor: vscode.TextEditor, offset: number): void {
+  const { document, selection } = editor;
+  const position = document.positionAt(document.offsetAt(selection.active) + offset);
+  editor.selection = new vscode.Selection(position, position);
 }

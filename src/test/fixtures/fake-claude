@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for Claude Code in tests: saves the prompt it receives and answers with fixed code.
+cat > "$FAKE_CLAUDE_PROMPT_FILE"
+printf 'answer = "42"\n'

@@ -1,6 +1,31 @@
 import * as assert from 'assert';
 import { nextChunkEnd, previousChunkStart } from '../chunking';
 import { extractCode } from '../extractCode';
+import { findPairs } from '../pairs';
+
+suite('findPairs', () => {
+  const pairsOf = (text: string) => [...findPairs(text)].map(([open, close]) => text[open] + text[close] + open + ':' + close);
+
+  test('pairs nested brackets', () => {
+    assert.deepStrictEqual(pairsOf('f([a], {b})'), ['[]2:4', '{}7:9', '()1:10']);
+  });
+
+  test('pairs quotes on the same line and ignores brackets inside strings', () => {
+    assert.deepStrictEqual(pairsOf('x = "(a"'), ['""4:7']);
+  });
+
+  test('skips escaped quotes', () => {
+    assert.deepStrictEqual(pairsOf('"a\\"b"'), ['""0:5']);
+  });
+
+  test('does not pair a quote without a closing one on the same line', () => {
+    assert.deepStrictEqual(pairsOf("# don't\nx = 1"), []);
+  });
+
+  test('ignores unmatched closing brackets', () => {
+    assert.deepStrictEqual(pairsOf(') (]'), []);
+  });
+});
 
 suite('nextChunkEnd', () => {
   const code = 'def f():\n        return 1\n';
@@ -29,7 +54,22 @@ suite('nextChunkEnd', () => {
   });
 
   test('never goes past the end of the text', () => {
-    assert.strictEqual(nextChunkEnd('ab  ', 1, 10, true), 4);
+    assert.strictEqual(nextChunkEnd('ab', 1, 10, false), 2);
+  });
+
+  test('reveals letters and the space after them with separate key presses', () => {
+    const code = 't -> ()';
+    assert.strictEqual(code.slice(0, nextChunkEnd(code, 0, 1, true)), 't');
+    assert.strictEqual(code.slice(1, nextChunkEnd(code, 1, 1, true)), ' ');
+    assert.strictEqual(code.slice(2, nextChunkEnd(code, 2, 1, true)), '-');
+  });
+
+  test('reveals a run of spaces with one key press', () => {
+    assert.strictEqual(nextChunkEnd('x =    1', 3, 1, true), 7);
+  });
+
+  test('does not cross whitespace when revealing several characters', () => {
+    assert.strictEqual(nextChunkEnd('ab cd', 0, 5, true), 2);
   });
 });
 

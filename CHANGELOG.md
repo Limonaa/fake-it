@@ -2,6 +2,22 @@
 
 All notable changes to this extension are documented in this file, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+- Prompt tab: **Generate Code with Claude** opens a temporary editor tab for prompts of any length, including multi-line task descriptions. `Cmd+Enter` / `Ctrl+Enter` sends it, `Esc` cancels.
+- Shortcut for **Load Code from Clipboard**: `Cmd+Alt+V` / `Ctrl+Alt+V`.
+- Natural auto-closing (`fakeIt.autoClosePairs`, on by default): an opening bracket or quote shows its closing one right away with the cursor in between, and the closing one is later typed over. Backspace over the opening one removes both.
+
+### Changed
+
+- Letters are no longer revealed together with the whitespace that follows them (`t` and the space in `t -> ()` now take two key presses). Runs of spaces still take a single key press.
+
+### Fixed
+
+- Dead keys (e.g. `"` on US-International) and the macOS press-and-hold accent menu inserted their own characters and made the document drift away from the code; they now reveal code like any other key.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

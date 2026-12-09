@@ -4,12 +4,13 @@ Ask Claude for code, then "type" it yourself: every key you press reveals the ne
 
 ## Features
 
-- **Generate with Claude** — describe what you need; the answer is kept in memory, not written to a file or shown anywhere.
-- **Load from clipboard** — use code from any other source.
+- **Generate with Claude** — write a prompt of any length (multi-line task descriptions too); the answer is kept in memory, not written to a file or shown anywhere.
+- **Load from clipboard** — use code from any other source, with its own shortcut.
 - **Type with any key** — letters, digits, Enter and Tab all reveal the next character (configurable).
 - **Real Backspace** — deletes the last revealed character and steps back in the code, so you can "fix a typo" and type it again.
-- **Natural indentation** — after a line break the whole indentation appears with a single key press, like the editor's auto-indent.
-- **Exact formatting** — code is inserted verbatim, without extra auto-indent or auto-closing brackets.
+- **Natural whitespace** — letters appear one key press at a time, while a run of spaces gets a single key press and a line break comes with its indentation, like the editor's auto-indent.
+- **Natural auto-closing** — typing `(`, `[`, `{` or a quote shows the closing one right away with the cursor in between, and the closing one is later typed over, just like in a normal editor.
+- **Works with any keyboard** — dead keys (e.g. `"` on US-International) and the macOS press-and-hold accent menu also reveal code instead of inserting their own characters.
 - **Discreet by default** — no pop-ups: short messages ("Start typing", "Everything done") appear briefly in the status bar, and only a small spinner is shown while Claude is generating.
 - **Progress counter** — a percentage in the status bar; click it to pause or resume, or hide it with `fakeIt.showProgress`.
 
@@ -52,20 +53,22 @@ npx @vscode/vsce package
 code --install-extension fake-it-till-u-type-it-0.2.0.vsix
 ```
 
-To work on the extension itself, open the folder in VS Code and press `F5` (`Fn+F5` on most Mac keyboards) to start a development window with the extension loaded.
+To work on the extension itself, open the folder in VS Code and press `F5` (`Fn+F5` on most Mac keyboards) to start a development window with the extension loaded. `npm test` runs the unit tests and the integration tests in a downloaded copy of VS Code.
 
 ## Usage
 
 1. Open a folder and the file the code should go into.
-2. Press the **Generate** shortcut below (or run **Fake It: Generate Code with Claude**) and enter a prompt, e.g. *Solve task 1 from tasks.txt*.
+2. Press the **Generate** shortcut below (or run **Fake It: Generate Code with Claude**). A temporary prompt tab opens — write the prompt there, e.g. *Solve task 1 from tasks.txt* or paste a whole task description, then press `Cmd+Enter` / `Ctrl+Enter`. The tab closes without saving and you are back in your file.
 3. Wait for the "Start typing" message in the status bar (the bar at the very bottom of the window), then start typing.
 4. When everything has been typed, "Everything done" appears and the keyboard works normally again.
 
-Alternatively copy code and run **Fake It: Load Code from Clipboard**.
+Alternatively copy code and press the **Load from clipboard** shortcut (the clipboard is cleared afterwards).
 
 | Action | macOS | Windows | Linux |
 | --- | --- | --- | --- |
-| Generate code with Claude | `Cmd+Alt+G` | `Ctrl+Alt+G` | `Ctrl+Alt+G` |
+| Generate code with Claude (opens the prompt tab) | `Cmd+Alt+G` | `Ctrl+Alt+G` | `Ctrl+Alt+G` |
+| Send the prompt / cancel it | `Cmd+Enter` / `Esc` | `Ctrl+Enter` / `Esc` | `Ctrl+Enter` / `Esc` |
+| Load code from the clipboard | `Cmd+Alt+V` | `Ctrl+Alt+V` | `Ctrl+Alt+V` |
 | Pause / resume typing | `Cmd+Alt+T` | `Ctrl+Alt+T` | `Ctrl+Alt+Shift+T` |
 | Delete the last character and step back | `Backspace` | `Backspace` | `Backspace` |
 | Stop typing (resume with the pause shortcut) | `Esc` | `Esc` | `Esc` |
@@ -77,7 +80,8 @@ On Linux, `Ctrl+Alt+T` is left alone because most desktops use it to open a term
 | Setting | Default | Description |
 | --- | --- | --- |
 | `fakeIt.charsPerKey` | `1` | Number of characters revealed per key press. |
-| `fakeIt.groupWhitespace` | `true` | Reveal a whole run of spaces or tabs with one key press, so indentation after a line break appears at once — like the editor's auto-indent after Enter. |
+| `fakeIt.groupWhitespace` | `true` | Give whitespace its own key press: a run of spaces or tabs appears at once, and a line break comes with the indentation of the next line. Letters are always revealed separately. |
+| `fakeIt.autoClosePairs` | `true` | Imitate auto-closing: an opening bracket or quote shows its closing one right away, which is later typed over. |
 | `fakeIt.backspaceDeletes` | `true` | Backspace deletes the last revealed character (or a whole run of indentation) and moves back in the code. When off, Backspace reveals the next chunk like any other key. |
 | `fakeIt.discreetMode` | `true` | Show messages briefly in the status bar instead of as pop-up notifications, and only a small spinner while Claude is generating. Errors are always shown as notifications. |
 | `fakeIt.showProgress` | `true` | Show the typing progress (percentage) in the status bar. |

@@ -71,7 +71,7 @@
       {
         "key": "escape",
         "command": "fakeIt.stop",
-        "when": "editorTextFocus && fakeIt.active"
+        "when": "editorTextFocus && fakeIt.active && !fakeIt.promptFocused"
       },
       {
         "key": "ctrl+alt+t",
@@ -84,7 +84,24 @@
         "key": "ctrl+alt+g",
         "mac": "cmd+alt+g",
         "command": "fakeIt.generate",
+        "when": "editorTextFocus && !fakeIt.promptFocused"
+      },
+      {
+        "key": "ctrl+alt+v",
+        "mac": "cmd+alt+v",
+        "command": "fakeIt.loadClipboard",
         "when": "editorTextFocus"
+      },
+      {
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "command": "fakeIt.submitPrompt",
+        "when": "fakeIt.promptFocused"
+      },
+      {
+        "key": "escape",
+        "command": "fakeIt.cancelPrompt",
+        "when": "fakeIt.promptFocused && !suggestWidgetVisible && !findWidgetVisible"
       }
     ],
     "configuration": {
@@ -100,7 +117,12 @@
         "fakeIt.groupWhitespace": {
           "type": "boolean",
           "default": true,
-          "description": "Reveal a whole run of spaces or tabs with a single key press, so indentation after a line break appears at once like the editor's auto-indent."
+          "description": "Give whitespace its own key press: a run of spaces or tabs appears at once, and a line break comes with the indentation of the next line, like the editor's auto-indent. Letters are always revealed separately."
+        },
+        "fakeIt.autoClosePairs": {
+          "type": "boolean",
+          "default": true,
+          "description": "Imitate the editor's auto-closing: typing an opening bracket or quote shows its closing one right away, with the cursor in between, and the closing one is later typed over."
         },
         "fakeIt.backspaceDeletes": {
           "type": "boolean",

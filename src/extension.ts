@@ -3,10 +3,16 @@ import { generateCode } from './claude';
 import { getBackspaceDeletes, getClaudePath, getDiscreetMode } from './config';
 import { extractCode } from './extractCode';
 import { notify } from './notify';
+import { PromptEditor } from './prompt';
 import { GhostTyper } from './typer';
 
 export function activate(context: vscode.ExtensionContext): void {
   const typer = new GhostTyper();
+  const promptEditor = new PromptEditor();
+
+  /* While code is being revealed, a key press reveals the next chunk instead of running `fallback`. */
+  const revealOr = (fallback: string) => (args: unknown) =>
+    typer.isTyping ? typer.typeNext() : vscode.commands.executeCommand(fallback, args);
 
   const load = (text: string): void => {
     const code = extractCode(text);
@@ -16,11 +22,13 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     typer,
+    promptEditor,
 
     // Every printable key press in an editor goes through the built-in `type` command.
-    vscode.commands.registerCommand('type', (args: { text: string }) =>
-      typer.isTyping ? typer.typeNext() : vscode.commands.executeCommand('default:type', args)
-    ),
+    vscode.commands.registerCommand('type', revealOr('default:type')),
+    // Dead keys (e.g. " on US-International) and the macOS accent menu use these instead.
+    vscode.commands.registerCommand('replacePreviousChar', revealOr('default:replacePreviousChar')),
+    vscode.commands.registerCommand('compositionType', revealOr('default:compositionType')),
 
     // Enter and Tab bypass `type`; they are bound to this command instead.
     vscode.commands.registerCommand('fakeIt.next', () => typer.typeNext()),
@@ -30,7 +38,12 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('fakeIt.toggle', () => typer.toggle()),
     vscode.commands.registerCommand('fakeIt.stop', () => typer.stop()),
     vscode.commands.registerCommand('fakeIt.loadClipboard', () => loadFromClipboard(load)),
-    vscode.commands.registerCommand('fakeIt.generate', () => generateFromPrompt(load)),
+    vscode.commands.registerCommand('fakeIt.generate', () => {
+      typer.stop(); // keys typed into the prompt must not reveal code
+      return generateFromPrompt(promptEditor, load);
+    }),
+    vscode.commands.registerCommand('fakeIt.submitPrompt', () => promptEditor.submit()),
+    vscode.commands.registerCommand('fakeIt.cancelPrompt', () => promptEditor.cancel()),
 
     vscode.workspace.onDidChangeConfiguration(event => {
       if (event.affectsConfiguration('fakeIt.showProgress')) {
@@ -52,14 +65,9 @@ async function loadFromClipboard(load: (text: string) => void): Promise<void> {
   load(text);
 }
 
-async function generateFromPrompt(load: (text: string) => void): Promise<void> {
-  const prompt = await vscode.window.showInputBox({
-    title: 'Fake It: Generate Code with Claude',
-    prompt: 'Describe the code to write. Nothing is shown until you start typing.',
-    placeHolder: 'e.g. Solve task 1 from tasks.txt',
-    ignoreFocusOut: true,
-  });
-  if (!prompt?.trim()) {
+async function generateFromPrompt(promptEditor: PromptEditor, load: (text: string) => void): Promise<void> {
+  const prompt = await promptEditor.ask();
+  if (!prompt) {
     return;
   }
 
