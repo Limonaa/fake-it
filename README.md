@@ -37,7 +37,7 @@ claude -p "say hi"
 Or from a terminal (on macOS, first run **Shell Command: Install 'code' command in PATH** from the Command Palette):
 
 ```bash
-code --install-extension fake-it-till-u-type-it-0.2.0.vsix
+code --install-extension fake-it-till-u-type-it-0.3.0.vsix
 ```
 
 To update, install the newer `.vsix` the same way — it replaces the old version.
@@ -51,7 +51,7 @@ git clone https://github.com/Limonaa/fake-it.git
 cd fake-it
 npm install
 npx @vscode/vsce package
-code --install-extension fake-it-till-u-type-it-0.2.0.vsix
+code --install-extension fake-it-till-u-type-it-0.3.0.vsix
 ```
 
 To work on the extension itself, open the folder in VS Code and press `F5` (`Fn+F5` on most Mac keyboards) to start a development window with the extension loaded. `npm test` runs the unit tests and the integration tests in a downloaded copy of VS Code.

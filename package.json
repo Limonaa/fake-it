@@ -2,7 +2,7 @@
   "name": "fake-it-till-u-type-it",
   "displayName": "Fake It Till You Type It",
   "description": "Load AI-generated code and type it out character by character as you press any key.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "limonaa",
   "author": "Limonaa",
   "license": "MIT",
