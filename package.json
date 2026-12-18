@@ -2,7 +2,7 @@
   "name": "fake-it-till-u-type-it",
   "displayName": "Fake It Till You Type It",
   "description": "Load AI-generated code and type it out character by character as you press any key.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "limonaa",
   "author": "Limonaa",
   "license": "MIT",
@@ -37,8 +37,18 @@
         "category": "Fake It"
       },
       {
+        "command": "fakeIt.generateFromClipboard",
+        "title": "Generate Code with Claude from Prompt in Clipboard",
+        "category": "Fake It"
+      },
+      {
         "command": "fakeIt.loadClipboard",
         "title": "Load Code from Clipboard",
+        "category": "Fake It"
+      },
+      {
+        "command": "fakeIt.restart",
+        "title": "Restart Typing from the Beginning",
         "category": "Fake It"
       },
       {
@@ -93,6 +103,12 @@
         "when": "editorTextFocus"
       },
       {
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "command": "fakeIt.restart",
+        "when": "editorTextFocus && !fakeIt.promptFocused"
+      },
+      {
         "key": "ctrl+enter",
         "mac": "cmd+enter",
         "command": "fakeIt.submitPrompt",
@@ -133,6 +149,18 @@
           "type": "boolean",
           "default": true,
           "description": "Make Backspace delete the last revealed character (or run of indentation) and move back in the code, like a real Backspace. When off, Backspace reveals the next chunk like any other key."
+        },
+        "fakeIt.typos": {
+          "type": "boolean",
+          "default": false,
+          "description": "Make an occasional typo: a letter or digit is first replaced by a neighboring key, the next key press deletes it and the one after that types the right character."
+        },
+        "fakeIt.typoChance": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 50,
+          "description": "How often a typo happens when \"Typos\" is on, as a percentage of letters and digits."
         },
         "fakeIt.discreetMode": {
           "type": "boolean",

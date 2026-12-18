@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
 import { nextChunkEnd, previousChunkStart } from './chunking';
-import { getAutoClosePairs, getCharsPerKey, getGroupWhitespace, getShowProgress } from './config';
+import { getAutoClosePairs, getCharsPerKey, getGroupWhitespace, getShowProgress, getTypoChance, getTypos } from './config';
 import { notify } from './notify';
 import { findPairs } from './pairs';
+import { typoFor } from './typos';
 
 const CONTEXT_KEY = 'fakeIt.active';
 const NO_UNDO_STOPS = { undoStopBefore: false, undoStopAfter: false };
@@ -18,14 +19,31 @@ export class GhostTyper implements vscode.Disposable {
   private pairs = new Map<number, number>();
   /* Closing characters already shown ahead of the cursor, waiting to be "typed over". */
   private readonly pendingClosers = new Set<number>();
+  /* Wrong character currently shown before the cursor, deleted by the next key press. */
+  private typo: string | undefined;
+  /* Set right after a typo is deleted, so the next key press types the right character. */
+  private correcting = false;
   private active = false;
   private queue: Promise<void> = Promise.resolve();
   private readonly statusBar: vscode.StatusBarItem;
 
+  private readonly documentListener: vscode.Disposable;
+
   constructor() {
     this.statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
     this.statusBar.command = 'fakeIt.toggle';
-    this.statusBar.tooltip = 'Fake It: click to pause or resume';
+    this.statusBar.tooltip = 'Typing progress. Click to pause or resume.';
+
+    // Clearing the file by hand (select all + Backspace, cut, ...) starts the code over.
+    this.documentListener = vscode.workspace.onDidChangeTextDocument(event => {
+      if (
+        this.position > 0 &&
+        event.document === vscode.window.activeTextEditor?.document &&
+        event.document.getText().length === 0
+      ) {
+        this.rewind();
+      }
+    });
   }
 
   /* True while key presses should reveal code instead of typing normally. */
@@ -41,8 +59,25 @@ export class GhostTyper implements vscode.Disposable {
     this.buffer = code;
     this.position = 0;
     this.pairs = getAutoClosePairs() ? findPairs(code) : new Map();
+    this.rewind();
+  }
+
+  /* True if there is code to type, even if all of it was typed already. */
+  get hasCode(): boolean {
+    return this.buffer.length > 0;
+  }
+
+  /* Moves back to the beginning of the code, keeping the code itself. */
+  restart(): void {
+    this.enqueue(async () => this.rewind());
+  }
+
+  private rewind(): void {
+    this.position = 0;
     this.pendingClosers.clear();
-    this.setActive(true);
+    this.typo = undefined;
+    this.correcting = false;
+    this.setActive(this.hasCode);
   }
 
   toggle(): void {
@@ -74,6 +109,7 @@ export class GhostTyper implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.documentListener.dispose();
     this.statusBar.dispose();
   }
 
@@ -82,6 +118,26 @@ export class GhostTyper implements vscode.Disposable {
     if (!editor || !this.isTyping) {
       return;
     }
+
+    // Like a normal key press, typing over a selection first deletes it.
+    if (!editor.selection.isEmpty) {
+      const selection = editor.selection;
+      if (!(await editor.edit(builder => builder.delete(selection), NO_UNDO_STOPS))) {
+        return;
+      }
+      if (editor.document.getText().length === 0) {
+        this.rewind();
+      }
+    }
+
+    if (this.typo !== undefined) {
+      await this.removeTypo(editor);
+      return;
+    }
+    if (!this.correcting && (await this.makeTypo(editor))) {
+      return;
+    }
+    this.correcting = false;
 
     const end = nextChunkEnd(this.buffer, this.position, getCharsPerKey(), getGroupWhitespace());
     while (this.position < end) {
@@ -136,11 +192,45 @@ export class GhostTyper implements vscode.Disposable {
     return (await insertAtCursor(editor, this.buffer.slice(index, stop))) ? stop - index : 0;
   }
 
+  /**
+   * Sometimes types a neighboring key instead of the next letter or digit.
+   * Returns true if a typo was made; the buffer position does not move.
+   */
+  private async makeTypo(editor: vscode.TextEditor): Promise<boolean> {
+    if (!getTypos() || this.pendingClosers.has(this.position) || Math.random() >= getTypoChance()) {
+      return false;
+    }
+    const typo = typoFor(this.buffer[this.position]);
+    if (typo === undefined || !(await insertAtCursor(editor, typo))) {
+      return false;
+    }
+    this.typo = typo;
+    return true;
+  }
+
+  /* Deletes the typo before the cursor; the next key press types the right character. */
+  private async removeTypo(editor: vscode.TextEditor): Promise<void> {
+    const typo = this.typo ?? '';
+    this.typo = undefined;
+    this.correcting = true;
+    const range = this.rangeBeforeCursor(editor, typo);
+    if (range) {
+      await editor.edit(builder => builder.delete(range), NO_UNDO_STOPS);
+    }
+  }
+
   private async removePreviousChunk(): Promise<void> {
     const editor = vscode.window.activeTextEditor;
     if (!editor || !this.active) {
       return;
     }
+
+    // Backspace over a typo simply fixes it.
+    if (this.typo !== undefined) {
+      await this.removeTypo(editor);
+      return;
+    }
+    this.correcting = false;
 
     const start = previousChunkStart(this.buffer, this.position, getGroupWhitespace());
     const expected = this.buffer.slice(start, this.position);
@@ -210,9 +300,8 @@ export class GhostTyper implements vscode.Disposable {
       return;
     }
     const percent = Math.floor((this.position / this.buffer.length) * 100);
-    this.statusBar.text = this.active
-      ? `$(keyboard) Fake It: ${percent}%`
-      : `$(debug-pause) Fake It: ${percent}% (paused)`;
+    const icon = this.active ? '$(keyboard)' : '$(debug-pause)';
+    this.statusBar.text = `${icon} ${percent}%`;
     this.statusBar.show();
   }
 }

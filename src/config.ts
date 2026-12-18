@@ -38,3 +38,13 @@ export function getDiscreetMode(): boolean {
 export function getClaudePath(): string {
   return config().get<string>('claudePath')?.trim() || 'claude';
 }
+
+export function getTypos(): boolean {
+  return config().get<boolean>('typos', false);
+}
+
+/* Chance, from 0 to 1, that a letter or digit is mistyped first. */
+export function getTypoChance(): number {
+  const percent = config().get<number>('typoChance', 3);
+  return Math.min(100, Math.max(0, percent)) / 100;
+}

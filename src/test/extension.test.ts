@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import { nextChunkEnd, previousChunkStart } from '../chunking';
 import { extractCode } from '../extractCode';
 import { findPairs } from '../pairs';
+import { neighborKeys, typoFor } from '../typos';
 
 suite('findPairs', () => {
   const pairsOf = (text: string) => [...findPairs(text)].map(([open, close]) => text[open] + text[close] + open + ':' + close);
@@ -121,5 +122,26 @@ suite('extractCode', () => {
 
   test('normalizes Windows line endings', () => {
     assert.strictEqual(extractCode('a\r\nb\r\n'), 'a\nb\n');
+  });
+});
+
+suite('typos', () => {
+  test('picks neighboring keys on a QWERTY keyboard', () => {
+    assert.deepStrictEqual(neighborKeys('s').sort(), ['a', 'c', 'd', 'e', 'q', 'w', 'x', 'z'].sort());
+    assert.deepStrictEqual(neighborKeys('p').sort(), ['0', '9', 'l', 'o'].sort());
+  });
+
+  test('keeps the letter case', () => {
+    for (let i = 0; i < 20; i++) {
+      const typo = typoFor('G', () => i / 20) ?? '';
+      assert.match(typo, /^[A-Z0-9]$/);
+      assert.ok(neighborKeys('g').includes(typo.toLowerCase()));
+    }
+  });
+
+  test('never mistypes symbols or whitespace', () => {
+    for (const char of ['(', ' ', '\n', '_', '"', 'ą']) {
+      assert.strictEqual(typoFor(char), undefined);
+    }
   });
 });

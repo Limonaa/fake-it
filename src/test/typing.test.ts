@@ -23,8 +23,8 @@ async function press(times: number): Promise<void> {
 }
 
 /** Presses keys until the document holds `code` (or clearly never will). */
-async function typeUntil(editor: vscode.TextEditor, code: string): Promise<void> {
-  for (let i = 0; i < code.length * 2 && editor.document.getText() !== code; i++) {
+async function typeUntil(editor: vscode.TextEditor, code: string, pressesPerChar = 2): Promise<void> {
+  for (let i = 0; i < code.length * pressesPerChar && editor.document.getText() !== code; i++) {
     await press(1);
   }
 }
@@ -129,6 +129,91 @@ suite('Typing in a real editor', () => {
       await vscode.workspace.getConfiguration('fakeIt').update('claudePath', undefined, vscode.ConfigurationTarget.Global);
       fs.rmSync(promptFile, { force: true });
     }
+  });
+
+  test('generates code from a prompt in the clipboard', async () => {
+    const promptFile = path.join(os.tmpdir(), `fake-it-prompt-${process.pid}.txt`);
+    process.env.FAKE_CLAUDE_PROMPT_FILE = promptFile;
+    const fakeClaude = path.resolve(__dirname, '../../src/test/fixtures/fake-claude');
+    await vscode.workspace.getConfiguration('fakeIt').update('claudePath', fakeClaude, vscode.ConfigurationTarget.Global);
+    try {
+      const target = await openEditor('python');
+      const prompt = 'Task 2:\nreturn 42 from the clipboard';
+      await vscode.env.clipboard.writeText(prompt);
+      await vscode.commands.executeCommand('fakeIt.generateFromClipboard');
+
+      assert.ok(fs.readFileSync(promptFile, 'utf8').startsWith(prompt), 'the clipboard prompt reached Claude');
+      await typeUntil(target, 'answer = "42"\n');
+      assert.strictEqual(target.document.getText(), 'answer = "42"\n');
+    } finally {
+      await vscode.workspace.getConfiguration('fakeIt').update('claudePath', undefined, vscode.ConfigurationTarget.Global);
+      fs.rmSync(promptFile, { force: true });
+    }
+  });
+
+  test('makes typos and fixes them on the next key presses', async () => {
+    const settings = vscode.workspace.getConfiguration('fakeIt');
+    await settings.update('typos', true, vscode.ConfigurationTarget.Global);
+    await settings.update('typoChance', 100, vscode.ConfigurationTarget.Global);
+    try {
+      const code = PYTHON;
+      const editor = await openEditor('python');
+      await load(code);
+      let typos = 0;
+      for (let i = 0; i < code.length * 4 && editor.document.getText() !== code; i++) {
+        await press(1);
+        if (!code.startsWith(editor.document.getText())) {
+          typos++;
+        }
+      }
+      assert.ok(typos > 10, `expected typos, saw ${typos}`);
+      assert.strictEqual(editor.document.getText(), code);
+
+      // Backspace also fixes a typo.
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      const second = await openEditor('python');
+      await load('abc');
+      await press(1);
+      assert.notStrictEqual(second.document.getText(), 'a');
+      await backspace(1);
+      assert.strictEqual(second.document.getText(), '');
+      await typeUntil(second, 'abc', 4);
+      assert.strictEqual(second.document.getText(), 'abc');
+    } finally {
+      await settings.update('typos', undefined, vscode.ConfigurationTarget.Global);
+      await settings.update('typoChance', undefined, vscode.ConfigurationTarget.Global);
+    }
+  });
+
+  test('starts over after the whole file is cleared', async () => {
+    const code = PYTHON;
+    const editor = await openEditor('python');
+    await load(code);
+    await press(30);
+
+    // Select all + Backspace.
+    await vscode.commands.executeCommand('editor.action.selectAll');
+    await backspace(1);
+    assert.strictEqual(editor.document.getText(), '');
+    await typeUntil(editor, code);
+    assert.strictEqual(editor.document.getText(), code);
+
+    // Select all + any key replaces the selection with the start of the code.
+    await vscode.commands.executeCommand('fakeIt.restart');
+    await vscode.commands.executeCommand('editor.action.selectAll');
+    await press(1);
+    assert.strictEqual(editor.document.getText(), code[0]);
+    await typeUntil(editor, code);
+    assert.strictEqual(editor.document.getText(), code);
+  });
+
+  test('restart shortcut moves back to the beginning of the code', async () => {
+    const editor = await openEditor('python');
+    await load('abc');
+    await typeUntil(editor, 'abc');
+    await vscode.commands.executeCommand('fakeIt.restart');
+    await typeUntil(editor, 'abcabc');
+    assert.strictEqual(editor.document.getText(), 'abcabc');
   });
 
   test('dead keys and press-and-hold accents do not bypass the buffer', async () => {

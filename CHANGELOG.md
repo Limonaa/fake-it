@@ -2,6 +2,24 @@
 
 All notable changes to this extension are documented in this file, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- Optional typos (`fakeIt.typos`, off by default): now and then a letter or digit is first replaced by a neighboring key on a QWERTY keyboard, the next key press (or Backspace) deletes it and the one after that types the right character. `fakeIt.typoChance` sets how often (3% of letters and digits by default).
+- **Generate Code with Claude from Prompt in Clipboard** (Command Palette): sends the copied text to Claude as the prompt, without opening the prompt tab.
+- **Restart Typing from the Beginning** (`Cmd+Alt+R` / `Ctrl+Alt+R`): moves back to the start of the generated code, also after all of it has been typed.
+
+### Changed
+
+- The status bar counter no longer shows the extension name: just a keyboard icon and the percentage (e.g. `26%`).
+- In discreet mode a small spinning icon now appears in the status bar as soon as the prompt is sent and stays until the code is ready. Clicking it cancels the generation.
+
+### Fixed
+
+- Clearing the whole file (select all + Backspace, cut, ...) left the code in the middle, so typing continued from there. It now starts over from the beginning.
+- A key press over a selection inserted code next to it instead of replacing it.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added
