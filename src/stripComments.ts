@@ -6,41 +6,52 @@ interface Syntax {
   nestedBlocks?: boolean;
   /* A line comment only starts at the beginning of a word, e.g. `#` in shell (`$#` is not a comment). */
   lineAtWordStart?: boolean;
+  /* A line comment never starts right after this character, e.g. `$#array` in Perl. */
+  lineNotAfter?: string;
   /* Python: triple-quoted strings, and docstrings count as comments. */
   python?: boolean;
+  /* JavaScript/TypeScript: regular expression literals such as /\/*$/ are not comments. */
+  regex?: boolean;
+  /* Text that looks like a block comment but is code, e.g. Haskell pragmas {-# ... #-}. */
+  keep?: Array<[open: string, close: string]>;
+  /* A line comment token followed by this character is code, e.g. PHP 8 attributes #[...]. */
+  lineNotBefore?: string;
 }
 
 const C_LIKE: Syntax = { line: ['//'], block: [['/*', '*/']], quotes: ['"', "'", '`'] };
+const C_LIKE_NESTED: Syntax = { ...C_LIKE, nestedBlocks: true };
+const JS: Syntax = { ...C_LIKE, regex: true };
 const HASH: Syntax = { line: ['#'], block: [], quotes: ['"', "'"] };
 
 const SYNTAX: Record<string, Syntax> = {
   python: { ...HASH, python: true },
-  javascript: C_LIKE,
-  javascriptreact: C_LIKE,
-  typescript: C_LIKE,
-  typescriptreact: C_LIKE,
+  javascript: JS,
+  javascriptreact: JS,
+  typescript: JS,
+  typescriptreact: JS,
   java: C_LIKE,
   c: C_LIKE,
   cpp: C_LIKE,
   csharp: C_LIKE,
   go: C_LIKE,
-  kotlin: C_LIKE,
-  swift: C_LIKE,
-  dart: C_LIKE,
-  scala: C_LIKE,
-  php: C_LIKE,
+  // These languages allow block comments inside block comments.
+  kotlin: C_LIKE_NESTED,
+  swift: C_LIKE_NESTED,
+  dart: C_LIKE_NESTED,
+  scala: C_LIKE_NESTED,
+  php: { ...C_LIKE, line: ['//', '#'], lineNotBefore: '[' },
   'objective-c': C_LIKE,
   // A single quote also starts lifetimes ('a) or type variables, so only double quotes are strings.
-  rust: { line: ['//'], block: [['/*', '*/']], quotes: ['"'] },
+  rust: { line: ['//'], block: [['/*', '*/']], quotes: ['"'], nestedBlocks: true },
   ocaml: { line: [], block: [['(*', '*)']], quotes: ['"'], nestedBlocks: true },
   fsharp: { line: ['//'], block: [['(*', '*)']], quotes: ['"'], nestedBlocks: true },
-  haskell: { line: ['--'], block: [['{-', '-}']], quotes: ['"'], nestedBlocks: true },
+  haskell: { line: ['--'], block: [['{-', '-}']], quotes: ['"'], nestedBlocks: true, keep: [['{-#', '#-}']] },
   elm: { line: ['--'], block: [['{-', '-}']], quotes: ['"'], nestedBlocks: true },
   lua: { line: ['--'], block: [['--[[', ']]']], quotes: ['"', "'"] },
   sql: { line: ['--'], block: [['/*', '*/']], quotes: ["'", '"'] },
   shellscript: { ...HASH, lineAtWordStart: true },
   ruby: HASH,
-  perl: HASH,
+  perl: { ...HASH, lineNotAfter: '$' },
   r: HASH,
   julia: HASH,
   elixir: HASH,
@@ -67,6 +78,13 @@ export function stripComments(code: string, languageId: string): string {
       continue;
     }
 
+    const kept = syntax.keep?.find(([open]) => code.startsWith(open, i));
+    if (kept) {
+      const close = code.indexOf(kept[1], i + kept[0].length);
+      i = close === -1 ? code.length : close + kept[1].length;
+      continue;
+    }
+
     const block = syntax.block.find(([open]) => code.startsWith(open, i));
     if (block) {
       const end = blockEnd(code, i, block, syntax.nestedBlocks ?? false);
@@ -76,7 +94,12 @@ export function stripComments(code: string, languageId: string): string {
     }
 
     const line = syntax.line.find(token => code.startsWith(token, i));
-    if (line && (!syntax.lineAtWordStart || i === 0 || /\s/.test(code[i - 1]))) {
+    if (
+      line &&
+      (!syntax.lineAtWordStart || i === 0 || /\s/.test(code[i - 1])) &&
+      (!syntax.lineNotAfter || i === 0 || code[i - 1] !== syntax.lineNotAfter) &&
+      (!syntax.lineNotBefore || code[i + line.length] !== syntax.lineNotBefore)
+    ) {
       const end = lineEnd(code, i);
       comment.fill(true, i, end);
       i = end;
@@ -94,6 +117,11 @@ export function stripComments(code: string, languageId: string): string {
 
     if (syntax.quotes.includes(code[i])) {
       i = stringEnd(code, i);
+      continue;
+    }
+
+    if (syntax.regex && code[i] === '/' && startsRegex(code, i)) {
+      i = regexEnd(code, i);
       continue;
     }
     i++;
@@ -128,6 +156,57 @@ function blockEnd(code: string, start: number, [open, close]: [string, string], 
     }
   }
   return code.length;
+}
+
+/* Keywords after which a `/` starts a regular expression rather than a division. */
+const REGEX_KEYWORDS = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
+
+/**
+ * Tells a regular expression literal from a division: a `/` starts a regex
+ * when the code before it cannot end an expression (an operator, an opening
+ * bracket, a comma, the start of the code or one of a few keywords).
+ */
+function startsRegex(code: string, slash: number): boolean {
+  let i = slash - 1;
+  while (i >= 0 && /\s/.test(code[i])) {
+    i--;
+  }
+  if (i < 0) {
+    return true;
+  }
+  const previous = code[i];
+  if (/[\w$]/.test(previous)) {
+    let start = i;
+    while (start > 0 && /[\w$]/.test(code[start - 1])) {
+      start--;
+    }
+    return REGEX_KEYWORDS.has(code.slice(start, i + 1));
+  }
+  return !/[)\]}"'`]/.test(previous);
+}
+
+/* Returns the index after a regular expression literal and its flags. */
+function regexEnd(code: string, start: number): number {
+  let inClass = false;
+  for (let i = start + 1; i < code.length; i++) {
+    const char = code[i];
+    if (char === '\\') {
+      i++;
+    } else if (char === '\n') {
+      return start + 1; // not a regex after all; continue right after the slash
+    } else if (char === '[') {
+      inClass = true;
+    } else if (char === ']') {
+      inClass = false;
+    } else if (char === '/' && !inClass) {
+      i++;
+      while (i < code.length && /[a-z]/i.test(code[i])) {
+        i++;
+      }
+      return i;
+    }
+  }
+  return start + 1;
 }
 
 function stringEnd(code: string, start: number): number {

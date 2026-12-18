@@ -236,33 +236,45 @@ describe('stripComments: general behavior', () => {
 /*
  * Code that Claude can plausibly generate, where removing comments must not
  * change or delete actual code.
- *
- * KNOWN BUGS: these tests describe the correct behavior, which stripComments
- * does not have yet, so they are marked `it.fails`. Once a bug is fixed its
- * test starts failing as a reminder: change `it.fails` back to `it`.
  */
 describe('stripComments: real-world code that must survive', () => {
-  it.fails('keeps Haskell LANGUAGE pragmas', () => {
+  it('keeps Haskell LANGUAGE pragmas', () => {
     const code = '{-# LANGUAGE ScopedTypeVariables #-}\nmodule Main where\n\nmain = pure () -- run\n';
     expect(stripComments(code, 'haskell')).toBe('{-# LANGUAGE ScopedTypeVariables #-}\nmodule Main where\n\nmain = pure ()\n');
   });
 
-  it.fails('keeps the last index of a Perl array ($#array)', () => {
+  it('keeps the last index of a Perl array ($#array)', () => {
     const code = 'for my $i (0 .. $#items) { print $i; } # loop\n';
     expect(stripComments(code, 'perl')).toBe('for my $i (0 .. $#items) { print $i; }\n');
   });
 
-  it.fails('removes PHP # comments and keeps PHP 8 attributes', () => {
+  it('removes PHP # comments and keeps PHP 8 attributes', () => {
     const code = '<?php\n#[Pure]\nfunction f() { return 1; } # one\n';
     expect(stripComments(code, 'php')).toBe('<?php\n#[Pure]\nfunction f() { return 1; }\n');
   });
 
-  it.fails('keeps JavaScript regular expressions that contain /*', () => {
+  it('keeps JavaScript regular expressions that contain /*', () => {
     const code = "const trim = s => s.replace(/\\/*$/, '');\nexport default trim;\n";
     expect(stripComments(code, 'javascript')).toBe(code);
   });
 
-  it.fails('removes nested Rust block comments completely', () => {
+  it('still removes comments after a division', () => {
+    const code = 'const half = total / 2; // half\nconst ratio = a / b /* ratio */;\n';
+    expect(stripComments(code, 'typescript')).toBe('const half = total / 2;\nconst ratio = a / b ;\n');
+  });
+
+  it('keeps regular expressions with slashes in a character class and flags', () => {
+    const code = "const parts = path.split(/[/\\\\]+/g); // split\nif (x) return /\\/\\//.test(url);\n";
+    expect(stripComments(code, 'javascript')).toBe("const parts = path.split(/[/\\\\]+/g);\nif (x) return /\\/\\//.test(url);\n");
+  });
+
+  it('removes nested block comments in Swift and Kotlin', () => {
+    for (const language of ['swift', 'kotlin']) {
+      expect(stripComments('/* a /* b */ c */\nlet x = 1\n', language)).toBe('let x = 1\n');
+    }
+  });
+
+  it('removes nested Rust block comments completely', () => {
     const code = '/* outer /* inner */ still outer */\nfn main() {}\n';
     expect(stripComments(code, 'rust')).toBe('fn main() {}\n');
   });

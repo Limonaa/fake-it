@@ -2,6 +2,22 @@
 
 All notable changes to this extension are documented in this file, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.4.1] - 2026-12-18
+
+### Added
+
+- Unit tests (Vitest) for every feature, run in CI together with a type check of the tests.
+
+### Fixed
+
+Comment removal (`fakeIt.removeComments`) no longer damages valid code:
+
+- JavaScript/TypeScript regular expressions containing `/*` (e.g. `/\/*$/`) were read as a block comment and the rest of the file was deleted.
+- Perl `$#array` was read as a comment and the line was cut off.
+- Haskell `{-# LANGUAGE ... #-}` pragmas were removed.
+- Nested block comments in Rust, Swift, Kotlin, Scala and Dart left part of the comment behind.
+- PHP `#` comments were not removed; PHP 8 attributes such as `#[Pure]` are kept.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
