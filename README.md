@@ -55,7 +55,18 @@ npx @vscode/vsce package
 code --install-extension fake-it-till-u-type-it-0.4.0.vsix
 ```
 
-To work on the extension itself, open the folder in VS Code and press `F5` (`Fn+F5` on most Mac keyboards) to start a development window with the extension loaded. `npm test` runs the unit tests and the integration tests in a downloaded copy of VS Code.
+To work on the extension itself, open the folder in VS Code and press `F5` (`Fn+F5` on most Mac keyboards) to start a development window with the extension loaded.
+
+#### Tests
+
+| Command | What it does |
+| --- | --- |
+| `npm run test:unit` | Runs the unit tests in `test/` once, with [Vitest](https://vitest.dev/). |
+| `npm run test:unit:watch` | Runs the unit tests again whenever a file changes. |
+| `npm run test:unit:types` | Type-checks the unit tests. |
+| `npm test` | Compiles, lints and runs the Mocha tests in `src/test` inside a downloaded copy of VS Code. |
+
+The unit tests need neither VS Code nor a Claude login: they use an in-memory stand-in for the VS Code API (`test/mocks/vscode.ts`) and a fake Claude Code process. They require Node.js 22.12 or newer. Tests marked `it.fails` describe known bugs; once a bug is fixed its test starts failing, as a reminder to change it back to a normal `it`.
 
 ## Usage
 

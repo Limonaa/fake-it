@@ -1,0 +1,21 @@
+{
+    // Type-checks the Vitest unit tests (`npm run test:unit:types`); Vitest itself does not.
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "rootDir": "..",
+        "noEmit": true,
+        // Vitest loads the tests through Vite, which resolves imports like a bundler.
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "types": [
+            "node"
+        ]
+    },
+    "include": [
+        "**/*.ts",
+        "../src/**/*.ts"
+    ],
+    "exclude": [
+        "../src/test/**"
+    ]
+}
