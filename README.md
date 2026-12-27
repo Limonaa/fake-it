@@ -1,143 +1,151 @@
-# Fake It Till You Type It
+<h1 align="center">Fake It Till You Type It</h1>
 
-Ask Claude for code, then "type" it yourself: every key you press reveals the next character of the generated code in the editor. Nothing is shown up front — the code appears only as you type.
+<p align="center">
+  <strong>Claude writes the code. You mash the keyboard. It looks like you typed it.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Limonaa/fake-it/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/Limonaa/fake-it/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Limonaa/fake-it/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Limonaa/fake-it"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Limonaa/fake-it"></a>
+</p>
+
+<p align="center">
+  <a href="#installation">Installation</a> •
+  <a href="#usage">Usage</a> •
+  <a href="#shortcuts">Shortcuts</a> •
+  <a href="#settings">Settings</a> •
+  <a href="#faq">FAQ</a> •
+  <a href="#contributing">Contributing</a>
+</p>
+
+A VS Code extension that keeps generated code hidden in memory and reveals it one character at a time, whichever keys you press:
+
+```text
+You press:    k    w    p    x    j    ;    a
+You get:      r    e    t    u    r    n    ␣
+```
 
 ## Features
 
-- **Generate with Claude** — write a prompt of any length (multi-line task descriptions too); the answer is kept in memory, not written to a file or shown anywhere.
-- **Clean code only** — Claude is told to return bare code with no comments, explanations or extra examples, and any comments that slip through are removed automatically.
-- **Load from clipboard** — use code from any other source, with its own shortcut.
-- **Type with any key** — letters, digits, Enter and Tab all reveal the next character (configurable).
-- **Real Backspace** — deletes the last revealed character and steps back in the code, so you can "fix a typo" and type it again.
-- **Occasional typos (optional)** — every now and then a letter is first replaced by a neighboring key; the next key press deletes it and the one after that types the right character. Off by default.
-- **Natural whitespace** — letters appear one key press at a time, while a run of spaces gets a single key press and a line break comes with its indentation, like the editor's auto-indent.
-- **Natural auto-closing** — typing `(`, `[`, `{` or a quote shows the closing one right away with the cursor in between, and the closing one is later typed over, just like in a normal editor.
-- **Works with any keyboard** — dead keys (e.g. `"` on US-International) and the macOS press-and-hold accent menu also reveal code instead of inserting their own characters.
-- **Discreet by default** — no pop-ups: short messages ("Start typing", "Everything done") appear briefly in the status bar, and while Claude is generating only a small spinning icon is shown there (click it to cancel).
-- **Progress counter** — a keyboard icon and a percentage (e.g. `26%`) in the status bar, with no extension name; click it to pause or resume, or hide it with `fakeIt.showProgress`.
-
-## Requirements
-
-- [VS Code](https://code.visualstudio.com/) 1.100 or newer on **macOS, Windows or Linux**.
-- [Claude Code](https://code.claude.com/docs/en/setup) installed and signed in — only needed for **Generate Code with Claude**. After installing, run `claude` once in a terminal and log in with your Claude account. The extension uses your own Claude subscription, not API credits.
-
-Check that Claude Code is ready:
-
-```bash
-claude -p "say hi"
-```
+- **Any key works**: letters, digits, Enter and Tab all type the next character.
+- **Clean code from Claude**: no comments, no explanations, just the code.
+- **Bring your own code**: load it from the clipboard instead of generating it.
+- **Looks natural**: indentation, closing brackets and Backspace behave like in normal typing. You can even turn on [occasional typos](#settings).
+- **Discreet**: no pop-ups, just a small progress counter in the status bar.
 
 ## Installation
 
-### From a release (recommended)
+You need [VS Code](https://code.visualstudio.com/) 1.100 or newer on macOS, Windows or Linux.
 
-1. Download the latest `fake-it-till-u-type-it-x.y.z.vsix` from the [Releases](https://github.com/Limonaa/fake-it/releases/latest) page.
-2. In VS Code open the Command Palette (`Cmd+Shift+P` on macOS, `Ctrl+Shift+P` on Windows and Linux) and run **Extensions: Install from VSIX…**.
-3. Select the downloaded file.
+1. **Download** the `.vsix` file from the [latest release](https://github.com/Limonaa/fake-it/releases/latest).
+2. **Install it**: in VS Code, open the Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`), run **Extensions: Install from VSIX…** and pick the file.
+3. **Set up Claude**: install [Claude Code](https://code.claude.com/docs/en/setup), then run `claude` in a terminal and log in. Skip this step if you only want to load code from the clipboard.
 
-Or from a terminal (on macOS, first run **Shell Command: Install 'code' command in PATH** from the Command Palette):
+To update, install the newer `.vsix` the same way.
+
+<details>
+<summary>Install from the terminal instead</summary>
+
+<br>
 
 ```bash
 code --install-extension fake-it-till-u-type-it-0.4.1.vsix
 ```
 
-To update, install the newer `.vsix` the same way — it replaces the old version.
+On macOS, first run **Shell Command: Install 'code' command in PATH** from the Command Palette.
 
-### From source
-
-Requires [Node.js](https://nodejs.org/) 20 or newer.
-
-```bash
-git clone https://github.com/Limonaa/fake-it.git
-cd fake-it
-npm install
-npx @vscode/vsce package
-code --install-extension fake-it-till-u-type-it-0.4.1.vsix
-```
-
-To work on the extension itself, open the folder in VS Code and press `F5` (`Fn+F5` on most Mac keyboards) to start a development window with the extension loaded.
-
-#### Tests
-
-| Command | What it does |
-| --- | --- |
-| `npm run test:unit` | Runs the unit tests in `test/` once, with [Vitest](https://vitest.dev/). |
-| `npm run test:unit:watch` | Runs the unit tests again whenever a file changes. |
-| `npm run test:unit:types` | Type-checks the unit tests. |
-| `npm test` | Compiles, lints and runs the Mocha tests in `src/test` inside a downloaded copy of VS Code. |
-
-The unit tests need neither VS Code nor a Claude login: they use an in-memory stand-in for the VS Code API (`test/mocks/vscode.ts`) and a fake Claude Code process. They require Node.js 22.12 or newer. Tests marked `it.fails` describe known bugs; once a bug is fixed its test starts failing, as a reminder to change it back to a normal `it`.
+</details>
 
 ## Usage
 
-1. Open a folder and the file the code should go into.
-2. Press the **Generate** shortcut below (or run **Fake It: Generate Code with Claude**). A temporary prompt tab opens — write the prompt there, e.g. *Solve task 1 from tasks.txt* or paste a whole task description, then press `Cmd+Enter` / `Ctrl+Enter`. The tab closes without saving and you are back in your file.
-3. Wait for the "Start typing" message in the status bar (the bar at the very bottom of the window), then start typing.
-4. When everything has been typed, "Everything done" appears and the keyboard works normally again.
+1. Open the file the code should go into and press `Cmd+Alt+G` (`Ctrl+Alt+G` on Windows and Linux).
+2. Write your prompt in the tab that opens, for example *Solve task 1 from tasks.txt*, and send it with `Cmd+Enter` / `Ctrl+Enter`.
+3. Wait for **Start typing** in the status bar at the bottom of the window.
+4. Press any keys. When **Everything done** appears, your keyboard is back to normal.
 
-Alternatively copy code and press the **Load from clipboard** shortcut (the clipboard is cleared afterwards).
+**Already have the code?** Copy it and press `Cmd+Alt+V` / `Ctrl+Alt+V`. The clipboard is cleared afterwards.
 
-If the task description is already copied (e.g. from a website), run **Fake It: Generate Code with Claude from Prompt in Clipboard** from the Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`): the clipboard text is sent to Claude as the prompt, without opening the prompt tab.
+**Already have the task description?** Copy it and run **Fake It: Generate Code with Claude from Prompt in Clipboard** from the Command Palette.
 
-| Action | macOS | Windows | Linux |
-| --- | --- | --- | --- |
-| Generate code with Claude (opens the prompt tab) | `Cmd+Alt+G` | `Ctrl+Alt+G` | `Ctrl+Alt+G` |
-| Send the prompt / cancel it | `Cmd+Enter` / `Esc` | `Ctrl+Enter` / `Esc` | `Ctrl+Enter` / `Esc` |
-| Load code from the clipboard | `Cmd+Alt+V` | `Ctrl+Alt+V` | `Ctrl+Alt+V` |
-| Pause / resume typing | `Cmd+Alt+T` | `Ctrl+Alt+T` | `Ctrl+Alt+Shift+T` |
-| Restart typing from the beginning of the code | `Cmd+Alt+R` | `Ctrl+Alt+R` | `Ctrl+Alt+R` |
-| Delete the last character and step back | `Backspace` | `Backspace` | `Backspace` |
-| Stop typing (resume with the pause shortcut) | `Esc` | `Esc` | `Esc` |
+## Shortcuts
 
-On Linux, `Ctrl+Alt+T` is left alone because most desktops use it to open a terminal. All shortcuts can be changed in **Preferences: Open Keyboard Shortcuts** (search for "Fake It").
-
-The code stays in memory after it has been typed. Clearing the file by hand (e.g. select all + Backspace) starts it over from the beginning automatically, and the restart shortcut does the same at any time. Typing over a selection replaces it, like a normal key press.
-
-## Extension Settings
-
-| Setting | Default | Description |
+| Action | macOS | Windows / Linux |
 | --- | --- | --- |
-| `fakeIt.charsPerKey` | `1` | Number of characters revealed per key press. |
-| `fakeIt.groupWhitespace` | `true` | Give whitespace its own key press: a run of spaces or tabs appears at once, and a line break comes with the indentation of the next line. Letters are always revealed separately. |
-| `fakeIt.removeComments` | `true` | Remove comments (and Python docstrings) from generated code. Supports Python, JavaScript/TypeScript, Java, C/C++, C#, Go, Rust, Kotlin, Swift, PHP, OCaml, F#, Haskell, Lua, SQL, shell, Ruby and more; other languages are left unchanged. |
-| `fakeIt.autoClosePairs` | `true` | Imitate auto-closing: an opening bracket or quote shows its closing one right away, which is later typed over. |
-| `fakeIt.backspaceDeletes` | `true` | Backspace deletes the last revealed character (or a whole run of indentation) and moves back in the code. When off, Backspace reveals the next chunk like any other key. |
-| `fakeIt.typos` | `false` | Make an occasional typo: a letter or digit is first replaced by a neighboring key, the next key press (or Backspace) deletes it and the one after that types the right character. |
-| `fakeIt.typoChance` | `3` | How often a typo happens when `fakeIt.typos` is on, as a percentage of letters and digits (1–50). |
-| `fakeIt.discreetMode` | `true` | Show messages briefly in the status bar instead of as pop-up notifications, and only a small spinning icon while Claude is generating. Errors are always shown as notifications. |
-| `fakeIt.showProgress` | `true` | Show the typing progress (percentage) in the status bar. |
+| Generate code with Claude | `Cmd+Alt+G` | `Ctrl+Alt+G` |
+| Send the prompt | `Cmd+Enter` | `Ctrl+Enter` |
+| Load code from the clipboard | `Cmd+Alt+V` | `Ctrl+Alt+V` |
+| Pause or resume | `Cmd+Alt+T` | `Ctrl+Alt+T` (Linux: `Ctrl+Alt+Shift+T`) |
+| Start over from the beginning | `Cmd+Alt+R` | `Ctrl+Alt+R` |
+| Go back one character | `Backspace` | `Backspace` |
+| Stop typing or cancel the prompt | `Esc` | `Esc` |
+
+You can also click the counter in the status bar to pause, or the spinning icon to cancel generating. To change a shortcut, open **Preferences: Open Keyboard Shortcuts** and search for "Fake It".
+
+## Settings
+
+Open the VS Code settings (`Cmd+,` / `Ctrl+,`) and search for "Fake It".
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `fakeIt.charsPerKey` | `1` | Characters typed per key press. |
+| `fakeIt.typos` | `false` | Makes an occasional typo. The next key press deletes it, and the one after that types the right character. |
+| `fakeIt.typoChance` | `3` | How often typos happen, as a percentage of letters and digits (1–50). |
+| `fakeIt.autoClosePairs` | `true` | Adds the closing bracket or quote right away, like the editor does. |
+| `fakeIt.groupWhitespace` | `true` | Types a whole run of spaces, or a new line with its indentation, in one key press. |
+| `fakeIt.backspaceDeletes` | `true` | Backspace deletes the last character and steps back in the code. When off, it types the next character like any other key. |
+| `fakeIt.removeComments` | `true` | Removes any comments and Python docstrings Claude still adds. Works for most popular languages; code in other languages is left as it is. |
+| `fakeIt.discreetMode` | `true` | Shows messages in the status bar instead of pop-ups. Errors always pop up. |
+| `fakeIt.showProgress` | `true` | Shows the progress counter in the status bar. |
 | `fakeIt.claudePath` | `claude` | Path to the Claude Code executable. |
 
-## Troubleshooting
+## FAQ
 
-**"Could not start claude"** — VS Code cannot find the Claude Code executable. Find its full path and put it in the `fakeIt.claudePath` setting:
+### Does it cost anything?
 
-| System | Command | Typical result |
-| --- | --- | --- |
-| macOS / Linux | `which claude` | `/Users/you/.local/bin/claude` |
-| Windows (PowerShell) | `(Get-Command claude).Source` | `C:\Users\you\.local\bin\claude.exe` |
-| Windows (cmd) | `where claude` | same as above |
+The extension is free. Generating code uses your own Claude subscription through Claude Code, not API credits, and counts towards the same limits as Claude Code and claude.ai.
 
-On macOS and Linux this usually happens when Claude Code was installed through a version manager such as `nvm`, or when VS Code was started before Claude Code was installed — restarting VS Code often helps.
+### What can Claude see and do?
 
-**"Not logged in" or a usage limit error** — run `claude` in a terminal to sign in or check your plan's limits. The extension shares the same limits as Claude Code and claude.ai.
+Claude gets your prompt and can read files in the open folder, for example to find a task description. It cannot change files or run commands. Your own Claude Code customizations (such as `CLAUDE.md`) are ignored, and these runs are not saved in your session history.
 
-**Keys type normally** — load some code first (generate it or load it from the clipboard) and wait for "Start typing". Typing also stops automatically when all of the code has been inserted, and after `Esc`.
+### I made a mess. Can I start over?
 
-**Nothing appears in the status bar** — the status bar may be hidden: run **View → Appearance → Status Bar**. The progress counter is only shown while there is code left to type, and only if `fakeIt.showProgress` is on.
+Yes. Clear the whole file or press `Cmd+Alt+R` / `Ctrl+Alt+R`, and typing starts again from the first character. The code stays in memory even after you have typed all of it.
 
-## Privacy
+### Why does it say "Could not start claude"?
 
-Prompts are sent to Claude through your local Claude Code installation. It runs in safe mode, so your own Claude Code customizations (`CLAUDE.md`, output styles, hooks, plugins) do not change the answer, and these runs are not saved in your Claude Code session history. Claude gets read-only access (`Read`, `Glob`, `Grep`) to the open workspace folder so it can read task descriptions; it cannot create, modify or delete files or run commands.
+VS Code cannot find Claude Code. Restart VS Code first. If that does not help, find the full path and paste it into the `fakeIt.claudePath` setting:
 
-## How It Works
+| System | Command |
+| --- | --- |
+| macOS / Linux | `which claude` |
+| Windows (PowerShell) | `(Get-Command claude).Source` |
+| Windows (cmd) | `where claude` |
 
-Every printable key press in VS Code runs the built-in `type` command. While the extension is active it handles that command itself and inserts the next chunk of the stored code instead of the pressed key. Enter and Tab are bound to the same action through context-aware key bindings. Backspace removes the last revealed chunk and moves back in the stored code; if the text before the cursor is not the revealed code (for example after moving the cursor), it falls back to a normal Backspace.
+### Why do I get "Not logged in" or a usage limit error?
 
-## Known Issues
+Run `claude` in a terminal to log in or check your limits.
 
-- Only one extension can override the `type` command at a time, so this extension conflicts with Vim emulation extensions such as VSCodeVim.
-- Undo (`Cmd+Z` / `Ctrl+Z`) does not move back in the stored code — use Backspace to step back.
+### Why do my keys type normal letters?
+
+No code is loaded, or typing was stopped with `Esc`. Load or generate code and wait for **Start typing**, or resume with the pause shortcut.
+
+### Why is there nothing in the status bar?
+
+It may be hidden: turn it on with **View → Appearance → Status Bar**. The counter only shows while there is code left to type.
+
+### Does it work with Vim extensions?
+
+No. VS Code lets only one extension handle typing at a time, so it conflicts with extensions such as VSCodeVim.
+
+### Does undo work?
+
+`Cmd+Z` / `Ctrl+Z` removes text but does not step back in the code. Use `Backspace` instead.
+
+## Contributing
+
+Found a bug or have an idea? [Open an issue](https://github.com/Limonaa/fake-it/issues). To build the extension or work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md). Changes in each version are listed in the [changelog](CHANGELOG.md).
 
 ## License
 
